@@ -1,0 +1,131 @@
+# MAGI Firewall Platform
+
+This document compares the candidate firewall platforms for MELCHIOR and
+records the platform selected for MAGI.
+
+It applies the design in
+[`docs/network/ip-vlan-plan.md`](ip-vlan-plan.md) and the MELCHIOR hardware
+recorded in [`docs/hardware/inventory.md`](../hardware/inventory.md).
+
+Tracked in GitHub Issue #14.
+
+## Requirements
+
+The firewall platform must support the finalized MAGI architecture:
+
+- **Router-on-a-stick:** WAN-TRANSIT (VLAN 100) and all internal VLANs carried
+  as IEEE 802.1Q tagged VLANs on MELCHIOR's single onboard Ethernet interface.
+- **Default-deny inter-VLAN filtering:** per-VLAN rules implementing the
+  inter-VLAN matrix, including a disabled-by-default PENTEST Internet rule.
+- **Per-VLAN services:** DHCP, DNS, and NTP on MELCHIOR's interface addresses.
+  PENTEST receives DHCP and DNS from MELCHIOR only.
+- **Remote access VPN:** WireGuard or OpenVPN, for the deferred remote
+  administration design.
+- **IDS/IPS:** Suricata or equivalent, for later detection testing.
+- **Log forwarding:** remote syslog to the SIEM VM in INFRA.
+- **Monitoring and automation:** SNMP for DOGMA polling and an API that
+  supports MAGI's long-term goal of selective automation.
+- **Manageable by one administrator:** predictable updates and clear
+  documentation.
+
+## Hardware Considerations
+
+MELCHIOR is a Dell OptiPlex 3070 Micro with an Intel Core i5-9500T, 16 GB of
+RAM, a 120 GB SATA SSD, and one onboard Ethernet interface.
+
+- Both candidates are FreeBSD-based and support amd64 hardware of this class.
+  The CPU and memory exceed the needs of a homelab firewall with Suricata
+  enabled.
+- 120 GB of storage is sufficient for either platform. Long-term log retention
+  belongs on the SIEM, not on MELCHIOR.
+- The onboard NIC is expected to be from the Intel I219 family, which is
+  supported by the FreeBSD `em` driver. The exact model will be confirmed
+  before installation.
+- The installed Qualcomm Wi-Fi adapter is not used. Neither platform is
+  intended to act as a Wi-Fi access point on this hardware.
+- Because all VLANs share one Gigabit link, inter-VLAN and Internet traffic
+  combined is limited to that link's capacity. This applies equally to both
+  platforms.
+
+## Candidates
+
+### pfSense
+
+pfSense is developed by Netgate. During 2026, Netgate maintained two editions:
+pfSense CE (Community Edition, 2.x releases) and pfSense Plus. Netgate
+announced that starting with release 26.10, expected before the end of
+November 2026, CE and Plus merge into a single edition of pfSense software.
+
+Under the announced model:
+
+- The full feature set is available at no cost on amd64 hardware.
+- Security updates and bug fixes are free and delivered online.
+- Moving to a new release is free by reinstalling from the installer, which
+  saves and restores the configuration.
+- One-step online upgrades between releases require a paid subscription
+  (or Netgate hardware).
+
+### OPNsense
+
+OPNsense is developed by Deciso and was forked from pfSense in 2015. The free
+Community Edition publishes two major releases per year, in January and July,
+with minor updates delivered online between them. The current series is 26.7,
+based on FreeBSD 15.1.
+
+Upgrades between major releases are performed online at no cost.
+
+## Comparison
+
+| Criterion | pfSense | OPNsense |
+| --- | --- | --- |
+| Cost | Free; paid subscription only for online major upgrades | Free |
+| Major upgrades | Free by reinstall with configuration restore, or online with subscription | Free, online |
+| Release cadence | Changing with 26.10; long-term cadence not yet established | Two major releases per year, frequent minor updates |
+| VLANs on one NIC | Supported | Supported |
+| Firewall rules | Mature, widely documented | Mature; 26.7 moved rules to the MVC/API framework |
+| DHCP / DNS | Kea DHCP; Unbound DNS resolver | Kea or Dnsmasq DHCP; Unbound DNS resolver |
+| WireGuard | Available as a package | Built in |
+| OpenVPN | Built in | Built in (OpenVPN 2.7 in 26.7) |
+| IDS / IPS | Suricata or Snort packages | Suricata built in |
+| Remote syslog | Built in | Built in |
+| SNMP | Built in | Plugin |
+| API | Limited official API; community REST API package available | Built-in REST API covering most configuration areas |
+| Documentation and community | Large, long-established community and third-party guides | Official documentation and active forum; fewer third-party guides |
+| Licensing history | Changed several times since 2021; another change in 26.10 | Stable open-source model |
+
+## Assessment for MAGI
+
+Both platforms meet the core requirements: router-on-a-stick VLANs,
+default-deny inter-VLAN rules, per-VLAN DHCP and DNS, VPN, IDS/IPS, remote
+syslog, and SNMP. The VLAN design in `ip-vlan-plan.md` is platform-neutral and
+can be implemented on either.
+
+The differences that matter most for MAGI are:
+
+- **Automation:** OPNsense's built-in API aligns more directly with MAGI's
+  long-term goal of selective automation and health reporting.
+- **Upgrade maintenance:** OPNsense major upgrades are online and free.
+  pfSense major upgrades after 26.10 require a reinstall and configuration
+  restore unless a subscription is purchased, which adds a recurring
+  maintenance step for a single administrator.
+- **Integrated security features:** OPNsense includes WireGuard and Suricata
+  without additional packages.
+- **Learning resources:** pfSense has a larger body of third-party tutorials
+  and community knowledge, which can make troubleshooting easier.
+- **Platform stability:** pfSense's edition and update model is changing at
+  the time of this decision, so its long-term behavior is less predictable.
+
+## Decision
+
+**Pending.** The platform will be selected by the project owner after
+reviewing this comparison.
+
+## Sources
+
+- Netgate, "pfSense at 20": <https://www.netgate.com/blog/pfsense-at-20>
+- Netgate, "Versions of pfSense software and FreeBSD":
+  <https://docs.netgate.com/pfsense/en/latest/releases/versions.html>
+- OPNsense, "26.7 Series" release notes:
+  <https://docs.opnsense.org/releases/CE_26.7.html>
+- Linuxiac, "OPNsense 26.7 Open-Source Firewall Released":
+  <https://linuxiac.com/opnsense-26-7-open-source-firewall-released-powered-by-freebsd-15-1/>
