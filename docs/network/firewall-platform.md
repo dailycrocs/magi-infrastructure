@@ -117,8 +117,21 @@ The differences that matter most for MAGI are:
 
 ## Decision
 
-**Pending.** The platform will be selected by the project owner after
-reviewing this comparison.
+**OPNsense Community Edition** is selected as the MAGI firewall platform and
+will be installed on MELCHIOR.
+
+Reasons:
+
+- Built-in API supports MAGI's long-term automation and reporting goals.
+- Free online major upgrades reduce maintenance for a single administrator.
+- WireGuard and Suricata are included without additional packages.
+- Stable open-source licensing model.
+
+Trade-off accepted: fewer third-party guides than pfSense. The official
+OPNsense documentation will be the primary reference.
+
+SNMP polling from DOGMA requires the OPNsense SNMP plugin
+(`os-net-snmp`), which will be installed when monitoring is configured.
 
 ## Sources
 

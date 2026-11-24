@@ -197,12 +197,16 @@ The AI and IOT rows apply only once VLANs 40 and 50 are activated.
 - No inbound traffic from WAN-TRANSIT is allowed, except a future VPN service
   once remote access is designed.
 
+## Resolved Decisions
+
+- **Firewall platform:** OPNsense. See
+  [`firewall-platform.md`](firewall-platform.md). The rules in this document
+  remain platform-neutral.
+
 ## Deferred Decisions
 
 The following decisions are intentionally left open:
 
-- **Firewall platform:** pfSense or OPNsense. The rules in this document are
-  platform-neutral.
 - **ISP gateway mode:** bridge/passthrough mode versus double NAT. This
   affects MELCHIOR's addressing on WAN-TRANSIT VLAN 100.
 - **Wi-Fi access point:** existing router in AP mode (access port in VLAN 30)

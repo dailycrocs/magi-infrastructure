@@ -41,8 +41,8 @@ firewall design will require VLAN trunking and a router-on-a-stick style
 configuration through the managed switch rather than separate physical WAN
 and LAN interfaces.
 
-The final firewall platform will be either pfSense or OPNsense and will be
-selected before implementation.
+OPNsense has been selected as the firewall platform. See the
+[firewall platform decision](../network/firewall-platform.md).
 
 ---
 

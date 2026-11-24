@@ -20,7 +20,7 @@ flowchart TB
 
     SWITCH["TP-Link Omada SG2210P<br/>Managed PoE+ Switch"]
 
-    MELCHIOR["MELCHIOR<br/>Firewall / Router<br/>pfSense or OPNsense"]
+    MELCHIOR["MELCHIOR<br/>Firewall / Router<br/>OPNsense"]
 
     BALTHASAR["BALTHASAR<br/>Primary Proxmox Host"]
 
