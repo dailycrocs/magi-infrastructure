@@ -50,11 +50,15 @@ Detailed hardware information and planned system roles are maintained in the
 
 ## Current Status
 
-**Current milestone: Scope, Research & Architecture**
+**Current milestone: Core Network & Firewall**
 
-The project is currently focused on documenting the available hardware,
-defining system roles, establishing the research scope, evaluating major
-technology choices, and designing the initial network architecture.
+The Scope, Research & Architecture phase is complete. The hardware inventory,
+system roles, research scope, network architecture, and IP and VLAN plan are
+documented, and OPNsense has been selected as the firewall platform.
+
+The project is currently focused on installing OPNsense on MELCHIOR and
+building the core network: managed switch configuration, VLAN implementation,
+firewall rules, connectivity testing, and secure administrative access.
 
 Project work is tracked through GitHub milestones and issues. Each substantial
 task is developed on its own branch and reviewed before being merged into
@@ -63,13 +67,12 @@ task is developed on its own branch and reviewed before being merged into
 ## Repository Structure
 
 - `docs/` — Technical documentation for the MAGI environment
+- `notes/` — Research question, methodology plan, and literature notes
+- `paper/` — LaTeX source for the MAGI research paper
 - `scripts/` — Reusable scripts that become part of MAGI
 - `sandbox/` — Small experiments and proof-of-concept work
 - `AGENTS.md` — Instructions for coding and AI agents
 - `AGENT-LOG.md` — Substantial agent-assisted project work and verification
-
-Additional research and paper directories will be added as their corresponding
-project issues are completed.
 
 ## Documentation
 
