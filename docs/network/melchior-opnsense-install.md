@@ -284,3 +284,66 @@ lockout. A detailed migration order, including a temporary access port in
 VLAN 10 and console access as a fallback, will be documented before that work
 begins. This resolves the deferred **bootstrap and migration order** decision
 in `ip-vlan-plan.md`.
+
+
+## Installation Results
+
+OPNsense 26.7 was successfully installed on MELCHIOR.
+
+### Pre-Installation Verification
+
+Before the existing Proxmox installation was erased, the OPNsense live environment was used to verify that MELCHIOR's hardware was detected correctly.
+
+Verified hardware:
+
+- Ethernet interface: `re0`
+- Internal system drive: PNY CS900 120 GB SSD (`ada0`)
+- Installer media: Samsung USB flash drive (`da0`)
+- Boot mode: UEFI
+- Secure Boot: Off
+
+The internal PNY CS900 SSD was selected as the OPNsense installation target. The existing Proxmox installation on MELCHIOR was erased as part of the installation.
+
+### Installation Configuration
+
+The following installation options were used:
+
+- OPNsense version: 26.7 amd64
+- Installer type: VGA
+- Filesystem: ZFS
+- ZFS virtual device type: Stripe
+- Installation target: PNY CS900 120 GB SSD
+- Boot mode: UEFI
+
+A new root password was configured during installation.
+
+### Post-Installation Verification
+
+After installation, the USB installer was removed and MELCHIOR successfully booted OPNsense from the internal SSD.
+
+The installed system reported:
+
+- OPNsense 26.7 amd64
+- Root filesystem: `zroot/ROOT/default`
+- LAN interface: `re0`
+- Default LAN address: `192.168.1.1/24`
+
+A laptop was connected directly to MELCHIOR over Ethernet.
+
+OPNsense DHCP assigned the laptop:
+
+- IPv4 address: `192.168.1.160`
+- Subnet mask: `255.255.255.0`
+- Default gateway: `192.168.1.1`
+
+The OPNsense web interface was successfully reached at:
+
+`https://192.168.1.1`
+
+Login with the newly configured root account was successful and the initial OPNsense configuration wizard was displayed.
+
+The wizard was not completed at this stage because production VLANs, interface assignments, and firewall policies will be configured separately according to the MAGI network design.
+
+### Result
+
+MELCHIOR is now operational as a bare-metal OPNsense firewall/router and is ready for the next stage of MAGI network configuration.
