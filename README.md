@@ -75,7 +75,16 @@ project issues are completed.
 
 Current documentation:
 
+### Hardware
+
 - [Hardware Inventory](docs/hardware/inventory.md)
+- [Initial Architecture](docs/hardware/initial-architecture.md)
+
+### Network
+
+- [IP and VLAN Plan](docs/network/ip-vlan-plan.md)
+- [Firewall Platform](docs/network/firewall-platform.md)
+- [MELCHIOR OPNsense Installation](docs/network/melchior-opnsense-install.md)
 
 More technical documentation will be added as the project progresses.
 
