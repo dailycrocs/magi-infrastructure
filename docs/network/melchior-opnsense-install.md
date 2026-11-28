@@ -124,8 +124,163 @@ When this table is complete, MELCHIOR is ready for OPNsense installation.
 
 ## Installation
 
-To be documented.
+Complete the [Pre-Wipe Checklist](#pre-wipe-checklist) before starting.
+These steps erase MELCHIOR's SSD.
+
+### Bootstrap Approach
+
+MELCHIOR has a single Ethernet interface. During installation and initial
+setup, that interface is assigned directly as the OPNsense **LAN** interface,
+untagged, with the future MGMT gateway address `10.10.10.1/24`. The
+administrator laptop is connected to MELCHIOR with a single Ethernet cable.
+
+No WAN interface, VLANs, or Internet access are configured in this issue.
+Moving to the router-on-a-stick trunk described in
+[`ip-vlan-plan.md`](ip-vlan-plan.md) is a later step; see
+[Next Steps](#next-steps).
+
+### 1. Run the Installer
+
+1. Boot MELCHIOR from the OPNsense USB drive using the one-time boot menu
+   (**F12**).
+2. At the login prompt, log in as the `installer` user with the default
+   installer password documented by OPNsense.
+3. Select the keymap.
+4. Select **Install (ZFS)**.
+   - ZFS is chosen over UFS because it is more resilient to unexpected power
+     loss, which matters for a system the whole network depends on.
+     16 GB of RAM is more than sufficient for ZFS.
+5. Select **stripe** (single disk, no redundancy) and select the 120 GB SSD.
+6. Confirm that the disk will be erased.
+7. When prompted, set a new **root password**. Store it in a password
+   manager, not in the repository.
+8. Complete the installation and select **Reboot**.
+9. Remove the USB drive while MELCHIOR restarts.
+
+### 2. Assign the Interface from the Console
+
+After the first boot, OPNsense shows the console menu.
+
+1. Log in as `root` with the password set during installation.
+2. Select **1) Assign interfaces**.
+   - Configure LAGGs: **No**.
+   - Configure VLANs: **No**. VLANs are configured in a later issue.
+   - WAN interface: leave empty.
+   - LAN interface: `em0` (or the interface name recorded in the pre-wipe
+     checklist).
+   - Confirm the assignment.
+3. Select **2) Set interface IP address** and choose **LAN**.
+   - Configure IPv4 via DHCP: **No**.
+   - IPv4 address: `10.10.10.1`
+   - Subnet bit count: `24`
+   - Upstream gateway: none.
+   - Configure IPv6: **No**. IPv6 is deferred in `ip-vlan-plan.md`.
+   - Enable DHCP server on LAN: **No**. MGMT uses static addressing.
+   - Web GUI protocol: **HTTPS**.
+   - Generate a new self-signed certificate: **Yes**.
+4. Confirm the console menu now shows `LAN (em0) -> v4: 10.10.10.1/24`.
+
+If the console does not accept an empty WAN assignment, the interface
+assignment can instead be completed from the web interface after initial
+access. Record what was required in the results table.
 
 ## Initial Management Access
 
-To be documented.
+### 1. Connect the Administrator Laptop
+
+1. Connect the laptop directly to MELCHIOR's Ethernet port.
+2. Configure the laptop's wired interface with a static address:
+   - IPv4 address: `10.10.10.200`
+   - Subnet mask: `255.255.255.0`
+   - Gateway and DNS: none.
+
+   `10.10.10.200` is in the MGMT recovery range `.200–.209` defined in
+   `ip-vlan-plan.md`.
+3. Confirm connectivity: `ping 10.10.10.1`
+
+### 2. Complete the Setup Wizard
+
+1. Browse to `https://10.10.10.1` and accept the self-signed certificate
+   warning.
+2. Log in as `root`.
+3. Complete the setup wizard:
+   - Hostname: `melchior`
+   - Domain: `magi.home.arpa` (provisional; the internal DNS domain is a
+     deferred decision in `ip-vlan-plan.md`)
+   - DNS servers: leave empty for now.
+   - Time zone: the local time zone.
+   - WAN: leave unconfigured if the wizard displays it.
+   - LAN: confirm `10.10.10.1/24`.
+   - Root password: keep the password set during installation.
+
+### 3. Baseline Settings
+
+Under **System > Settings > Administration**:
+
+- [ ] Web GUI protocol is **HTTPS**.
+- [ ] Web GUI listen interface: **LAN** only. This becomes the MGMT VLAN
+      interface when VLANs are configured.
+- [ ] Secure Shell: **Disabled** for now. SSH access will be designed with
+      remote administration.
+- [ ] Console: password-protected.
+
+Leave the default LAN anti-lockout rule enabled. It keeps the web interface
+reachable from LAN while firewall rules are developed.
+
+### 4. Back Up the Configuration
+
+- [ ] Download a configuration backup from
+      **System > Configuration > Backups**.
+- [ ] Store the backup outside the repository. OPNsense configuration files
+      contain password hashes, certificates, and keys, and must not be
+      committed.
+
+### 5. Verify the Installation
+
+- [ ] MELCHIOR boots from the SSD with the USB drive removed.
+- [ ] Console menu shows `LAN (em0)` at `10.10.10.1/24`.
+- [ ] Laptop can ping `10.10.10.1`.
+- [ ] Web interface is reachable at `https://10.10.10.1` and login succeeds.
+- [ ] Web interface shows the installed OPNsense version.
+- [ ] After removing and restoring power, MELCHIOR starts automatically and
+      the web interface becomes reachable again (confirms the AC power
+      recovery BIOS setting).
+- [ ] Configuration backup downloaded and stored outside the repository.
+
+Firmware updates require Internet access and are deferred until WAN-TRANSIT is
+configured. The installed version may be older than the current release.
+
+### Installation Results
+
+To be completed by the project owner. Do not record passwords here.
+
+| Item | Value |
+| --- | --- |
+| OPNsense version installed | |
+| File system | |
+| Interface assignment method (console or web interface) | |
+| LAN interface and address | |
+| Boots without USB drive | |
+| Web interface reachable | |
+| Power-loss restart confirmed | |
+| Configuration backup stored outside repository | |
+| Issues encountered | |
+| Date completed | |
+
+## Next Steps
+
+The router-on-a-stick configuration is planned for a later issue. The expected
+sequence is:
+
+1. Create VLANs 10, 20, 30, 66, and 100 on `em0` in OPNsense.
+2. Configure the SG2210P port 1 trunk as documented in `ip-vlan-plan.md`.
+3. Move the LAN/MGMT role from untagged `em0` to the VLAN 10 interface
+   (`em0` VLAN 10), and assign VLAN 100 as WAN.
+4. Leave the parent `em0` interface unassigned, matching the PARKING native
+   VLAN design.
+
+Step 3 changes the interface that management access depends on and can cause a
+lockout. A detailed migration order, including a temporary access port in
+VLAN 10 and console access as a fallback, will be documented before that work
+begins. This resolves the deferred **bootstrap and migration order** decision
+in `ip-vlan-plan.md`.
