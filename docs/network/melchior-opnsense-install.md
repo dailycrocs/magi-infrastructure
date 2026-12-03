@@ -350,7 +350,7 @@ The wizard was not completed at this stage because production VLANs, interface a
 | --- | --- |
 | Installer image | OPNsense 26.7 amd64, VGA; SHA-256 checksum verified |
 | Existing data confirmed not needed | Not recorded |
-| BIOS version (before / after update) | Not recorded |
+| BIOS version (before / after update) | 1.4.4 at initial hardware inspection (see inventory); BIOS update not recorded |
 | Boot mode | UEFI |
 | Secure Boot | Off |
 | SATA operation | Not recorded |

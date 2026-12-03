@@ -38,9 +38,11 @@ RAM, a 120 GB SATA SSD, and one onboard Ethernet interface.
   enabled.
 - 120 GB of storage is sufficient for either platform. Long-term log retention
   belongs on the SIEM, not on MELCHIOR.
-- The onboard NIC is expected to be from the Intel I219 family, which is
-  supported by the FreeBSD `em` driver. The exact model will be confirmed
-  before installation.
+- The onboard NIC was expected to be from the Intel I219 family (FreeBSD
+  `em` driver). During installation, OPNsense detected the interface as
+  `re0`, which indicates a Realtek controller handled by the FreeBSD `re`
+  driver. The exact NIC model was not recorded. See
+  [`melchior-opnsense-install.md`](melchior-opnsense-install.md).
 - The installed Qualcomm Wi-Fi adapter is not used. Neither platform is
   intended to act as a Wi-Fi access point on this hardware.
 - Because all VLANs share one Gigabit link, inter-VLAN and Internet traffic
