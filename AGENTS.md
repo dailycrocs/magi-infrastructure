@@ -3,9 +3,10 @@
 These instructions apply to AI and coding agents working on the
 MAGI Infrastructure project.
 
-- Work only on the current branch.
+- Work only on the branch for the current issue.
 - Never commit directly to `main`.
-- One GitHub issue should correspond to one branch.
+- One GitHub issue should correspond to one branch. Name branches
+  `<issue-number>-<short-slug>`.
 - Make one commit per meaningful change.
 - Do not batch unrelated changes into one commit.
 - Do not merge until the user confirms the work has been reviewed.
@@ -17,6 +18,56 @@ MAGI Infrastructure project.
 - Keep documentation updated when a change affects project behavior or design.
 - Before making substantial changes, inspect the relevant existing files and
   explain the proposed changes to the user.
+
+## Pull Requests
+
+- All changes reach `main` through a GitHub pull request.
+- Each pull request references its issue and summarizes what changed, what
+  was verified, and any open items.
+- Agents may open pull requests but must never merge them. The user reviews
+  and merges.
+- Do not enable branch protection, change repository settings, or perform
+  bulk issue or milestone changes without the user's approval.
+
+## GitHub Wiki
+
+The GitHub Wiki is a separate Git repository, cloned locally as
+`../magi-infrastructure.wiki`.
+
+- Run `git status` in the wiki repository before pulling, merging, or
+  editing. Never discard, overwrite, or stash existing wiki work without the
+  user's approval.
+- Synchronize only by fast-forward when the working tree is clean.
+- Page purposes:
+  - `Home` — project summary and current milestone.
+  - `Log` — dated project progress and decisions.
+  - `Design` — design decisions, reasoning, and rejected alternatives.
+  - `Results` — verified measurements and test results only.
+  - `Reading` — reviewed research sources only.
+  - `Appendix` — side research and experiments.
+- Update the wiki when merged work changes the project's design, status, or
+  results.
+- Show wiki changes to the user for review before committing and pushing
+  them.
+
+## Ansible
+
+Ansible is the preferred method for reproducible MAGI configuration.
+
+- Ansible content lives in the top-level `ansible/` directory.
+- Inventory is derived from `docs/network/ip-vlan-plan.md` and
+  `docs/hardware/inventory.md`.
+- Secrets are stored with `ansible-vault` or outside the repository. Never
+  commit plaintext secrets or vault passwords.
+- Run playbooks with `--check --diff` first and present the result before
+  applying.
+- Apply changes to live systems only with the user's explicit approval.
+  Check mode does not replace configuration backups, rollback procedures, or
+  human approval.
+- Prefer idempotent modules over `shell` and `command` tasks.
+- Do not configure automatic upgrades on Proxmox hosts.
+- New Ansible approaches or tools are tested in `sandbox/` first and promoted
+  to `ansible/` through a separate issue.
 
 ## Agent Logging
 
