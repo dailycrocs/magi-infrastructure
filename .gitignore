@@ -16,3 +16,27 @@ paper/*.bcf-SAVE-ERROR
 
 # Generated paper PDF
 paper/paper.pdf
+# Secrets and credentials (the repository is public)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ecdsa*
+id_ed25519*
+magi_ed25519*
+!*.pub
+.vault_pass*
+*.vault-pass
+vault-password*
+
+# Device configuration exports (contain hashes, keys, and certificates)
+config-*.xml
+*.cfg.bak
+*.conf.bak
+
+# Ansible runtime files
+ansible/**/*.retry
+ansible/.ansible/
