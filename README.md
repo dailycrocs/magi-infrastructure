@@ -107,6 +107,10 @@ Current documentation:
 - [Firewall Platform](docs/network/firewall-platform.md)
 - [MELCHIOR OPNsense Installation](docs/network/melchior-opnsense-install.md)
 
+### Virtualization
+
+- [BALTHASAR Proxmox VE Installation](docs/virtualization/balthasar-proxmox-install.md)
+
 More technical documentation will be added as the project progresses.
 
 ## Safety
