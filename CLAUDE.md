@@ -139,6 +139,9 @@ The GitHub repository is **public**.
 - Inventory reflects `docs/network/ip-vlan-plan.md`.
 - Run with `--check --diff` first and show the result before requesting
   approval to apply.
+- Secret-bearing tasks and tasks that handle sensitive configuration content
+  must set `diff: false` and `no_log: true`. Never show or record their diff
+  or output.
 - Prefer idempotent modules over `shell` or `command`. Keep roles small and
   documented.
 

@@ -61,6 +61,10 @@ Ansible is the preferred method for reproducible MAGI configuration.
   commit plaintext secrets or vault passwords.
 - Run playbooks with `--check --diff` first and present the result before
   applying.
+- Suppress diff and log output for secret-bearing tasks and sensitive
+  configuration content by setting `diff: false` and `no_log: true` on those
+  tasks. Never present or record such output in reviews, logs, or
+  documentation.
 - Apply changes to live systems only with the user's explicit approval.
   Check mode does not replace configuration backups, rollback procedures, or
   human approval.
