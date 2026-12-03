@@ -142,7 +142,7 @@ administrator laptop is connected to MELCHIOR with a single Ethernet cable.
 No WAN interface, VLANs, or Internet access are configured in this issue.
 Moving to the router-on-a-stick trunk described in
 [`ip-vlan-plan.md`](ip-vlan-plan.md) is a later step; see
-[Next Steps](#next-steps).
+[Next Steps](#next-steps-planned-at-the-end-of-issue-14).
 
 ### 1. Run the Installer
 
