@@ -58,14 +58,24 @@ pfSense CE (Community Edition, 2.x releases) and pfSense Plus. Netgate
 announced that starting with release 26.10, expected before the end of
 November 2026, CE and Plus merge into a single edition of pfSense software.
 
-Under the announced model:
+Under the announced model, as described in Netgate's "pfSense at 20"
+announcement:
 
-- The full feature set is available at no cost on amd64 hardware.
-- Security updates and bug fixes are free and delivered online.
-- Moving to a new release is free by reinstalling from the installer, which
-  saves and restores the configuration.
-- One-step online upgrades between releases require a paid subscription
-  (or Netgate hardware).
+- The full feature set is available at no cost on any amd64 hardware.
+- Security updates and bug fixes are free and delivered online, on Netgate
+  or third-party hardware.
+- Upgrading from pfSense CE 2.9 to release 26.10 is free and performed in
+  place.
+- After that, moving to a new version is free by reinstalling from the
+  installer, which saves and restores the configuration.
+- On third-party hardware, one-step online upgrades to new versions require a
+  paid subscription.
+- On Netgate appliances, online upgrades to every new version are included
+  for the life of the appliance, without a subscription.
+
+At the time of review, Netgate's "Versions of pfSense software and FreeBSD"
+page listed 26.10 without a release date and did not describe the new upgrade
+model. The upgrade terms above are taken from the announcement.
 
 ### OPNsense
 
@@ -80,8 +90,8 @@ Upgrades between major releases are performed online at no cost.
 
 | Criterion | pfSense | OPNsense |
 | --- | --- | --- |
-| Cost | Free; paid subscription only for online major upgrades | Free |
-| Major upgrades | Free by reinstall with configuration restore, or online with subscription | Free, online |
+| Cost | Free on amd64 hardware; paid subscription only for one-step online upgrades on third-party hardware | Free |
+| Major upgrades | Third-party hardware: free by reinstall with configuration restore, or online with a subscription. Netgate appliances: online, included | Free, online |
 | Release cadence | Changing with 26.10; long-term cadence not yet established | Two major releases per year, frequent minor updates |
 | VLANs on one NIC | Supported | Supported |
 | Firewall rules | Mature, widely documented | Mature; 26.7 moved rules to the MVC/API framework |
@@ -106,10 +116,13 @@ The differences that matter most for MAGI are:
 
 - **Automation:** OPNsense's built-in API aligns more directly with MAGI's
   long-term goal of selective automation and health reporting.
-- **Upgrade maintenance:** OPNsense major upgrades are online and free.
-  pfSense major upgrades after 26.10 require a reinstall and configuration
-  restore unless a subscription is purchased, which adds a recurring
-  maintenance step for a single administrator.
+- **Upgrade maintenance on MAGI's hardware:** MELCHIOR is third-party amd64
+  hardware (a Dell OptiPlex), not a Netgate appliance, so the Netgate
+  appliance upgrade exception does not apply. On this hardware, OPNsense
+  major upgrades are online and free, while pfSense major upgrades after
+  26.10 would require a reinstall with configuration restore unless a
+  subscription is purchased. This adds a recurring maintenance step for a
+  single administrator.
 - **Integrated security features:** OPNsense includes WireGuard and Suricata
   without additional packages.
 - **Learning resources:** pfSense has a larger body of third-party tutorials
@@ -125,7 +138,8 @@ will be installed on MELCHIOR.
 Reasons:
 
 - Built-in API supports MAGI's long-term automation and reporting goals.
-- Free online major upgrades reduce maintenance for a single administrator.
+- Free online major upgrades on MELCHIOR's third-party hardware reduce
+  maintenance for a single administrator.
 - WireGuard and Suricata are included without additional packages.
 - Stable open-source licensing model.
 
