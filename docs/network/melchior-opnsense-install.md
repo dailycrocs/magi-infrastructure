@@ -311,6 +311,15 @@ The following installation options were used:
 - Installation target: PNY CS900 120 GB SSD
 - Boot mode: UEFI
 
+The single-disk ZFS stripe provides ZFS filesystem integrity features, such
+as checksums that detect data corruption and copy-on-write updates that help
+keep the filesystem consistent after unexpected power loss. It does not
+provide disk redundancy: there is no second copy of the data, so detected
+corruption cannot be repaired automatically, and a failure of the SSD would
+make MELCHIOR's installation and configuration unavailable. Recovery from SSD
+failure depends on reinstalling OPNsense and restoring a configuration backup
+stored outside MELCHIOR.
+
 A new root password was configured during installation.
 
 ## Post-Installation Verification
@@ -371,7 +380,7 @@ The wizard was not completed at this stage because production VLANs, interface a
 | Onboard NIC MAC address | Not recorded in this public repository |
 | Link speed / duplex | Not recorded |
 | SSD model and device | PNY CS900 120 GB SSD (`ada0`) |
-| File system | ZFS, stripe; root `zroot/ROOT/default` |
+| File system | ZFS, single-disk stripe (no redundancy); root `zroot/ROOT/default` |
 | Interface assignment method | None performed; default assignment retained |
 | LAN interface and address | `re0`, `192.168.1.1/24` |
 | Boots without USB drive | Yes |
