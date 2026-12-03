@@ -15,9 +15,11 @@ OPNsense was installed on MELCHIOR under Issue #14.
 
 This document has two parts:
 
-- **[Part 1 — Planned Procedure](#part-1--planned-procedure)** was written
-  before the installation. Its checkboxes are left as written and do not
-  indicate what was verified.
+- **[Part 1 — Planned Procedure](#part-1--planned-procedure)** preserves the
+  original procedure written before the installation. It was retrospectively
+  corrected in one respect only: the planned Ethernet interface name `em0`
+  was replaced with the actual interface name `re0`. Its checkboxes are left
+  as written and do not indicate what was verified.
 - **[Part 2 — As-Installed Record](#part-2--as-installed-record)** records
   what was actually done and verified. Where the two parts differ, Part 2 is
   authoritative for MELCHIOR's state at the end of Issue #14.
@@ -27,6 +29,11 @@ not recorded here. MELCHIOR's current live configuration may differ from this
 document.
 
 # Part 1 — Planned Procedure
+
+This part preserves the procedure as planned before installation. The only
+retrospective change is the Ethernet interface name, corrected from the
+planned `em0` to the actual `re0`. For what was actually done, see
+[Part 2 — As-Installed Record](#part-2--as-installed-record).
 
 ## Pre-Wipe Checklist
 
