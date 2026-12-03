@@ -9,6 +9,25 @@ documented in [`ip-vlan-plan.md`](ip-vlan-plan.md).
 
 Tracked in GitHub Issue #14.
 
+## Document Status
+
+OPNsense was installed on MELCHIOR under Issue #14.
+
+This document has two parts:
+
+- **[Part 1 — Planned Procedure](#part-1--planned-procedure)** was written
+  before the installation. Its checkboxes are left as written and do not
+  indicate what was verified.
+- **[Part 2 — As-Installed Record](#part-2--as-installed-record)** records
+  what was actually done and verified. Where the two parts differ, Part 2 is
+  authoritative for MELCHIOR's state at the end of Issue #14.
+
+Configuration performed after Issue #14, including work under Issue #15, is
+not recorded here. MELCHIOR's current live configuration may differ from this
+document.
+
+# Part 1 — Planned Procedure
+
 ## Pre-Wipe Checklist
 
 MELCHIOR currently runs a pre-existing Proxmox VE installation with unknown
@@ -85,42 +104,21 @@ Record the following:
 
 - [ ] Onboard NIC model:
       `pciconf -lv | grep -B3 -A4 -i ethernet`
-- [ ] Interface name assigned by OPNsense (expected `em0`):
-      `ifconfig -a`
-- [ ] Onboard NIC MAC address, from the `ether` line in `ifconfig`.
+- [ ] Interface name assigned by OPNsense: `ifconfig -a`
+      (planning assumed an Intel NIC as `em0`; the interface was found to be
+      `re0`, see Part 2)
+- [ ] Onboard NIC MAC address, from the `ether` line in `ifconfig`. Keep it
+      outside this public repository.
 - [ ] Link negotiates at 1000baseT full duplex when a cable is connected to
       the administrator laptop:
-      `ifconfig em0 | grep media`
+      `ifconfig re0 | grep media`
 - [ ] SSD model and capacity:
       `camcontrol devlist`
 - [ ] No unexpected network interfaces other than the onboard NIC (the Wi-Fi
       adapter should not appear if it was disabled in the BIOS).
 
-### Recorded Results
-
-To be completed by the project owner. Do not record passwords here.
-
-| Item | Value |
-| --- | --- |
-| Existing data confirmed not needed | |
-| How it was confirmed | |
-| BIOS version (before / after update) | |
-| Boot mode | |
-| Secure Boot | |
-| SATA operation | |
-| AC power recovery | |
-| Wireless / Bluetooth | |
-| Intel AMT | |
-| Wake-on-LAN | |
-| BIOS administrator password set | |
-| Onboard NIC model | |
-| OPNsense interface name | |
-| Onboard NIC MAC address | |
-| Link speed / duplex | |
-| SSD model and capacity | |
-| Date completed | |
-
-When this table is complete, MELCHIOR is ready for OPNsense installation.
+Pre-wipe results are recorded in
+[Part 2 — As-Installed Record](#part-2--as-installed-record).
 
 ## Installation
 
@@ -166,7 +164,7 @@ After the first boot, OPNsense shows the console menu.
    - Configure LAGGs: **No**.
    - Configure VLANs: **No**. VLANs are configured in a later issue.
    - WAN interface: leave empty.
-   - LAN interface: `em0` (or the interface name recorded in the pre-wipe
+   - LAN interface: `re0` (the interface name recorded in the pre-wipe
      checklist).
    - Confirm the assignment.
 3. Select **2) Set interface IP address** and choose **LAN**.
@@ -178,11 +176,11 @@ After the first boot, OPNsense shows the console menu.
    - Enable DHCP server on LAN: **No**. MGMT uses static addressing.
    - Web GUI protocol: **HTTPS**.
    - Generate a new self-signed certificate: **Yes**.
-4. Confirm the console menu now shows `LAN (em0) -> v4: 10.10.10.1/24`.
+4. Confirm the console menu now shows `LAN (re0) -> v4: 10.10.10.1/24`.
 
 If the console does not accept an empty WAN assignment, the interface
 assignment can instead be completed from the web interface after initial
-access. Record what was required in the results table.
+access.
 
 ## Initial Management Access
 
@@ -238,7 +236,7 @@ reachable from LAN while firewall rules are developed.
 ### 5. Verify the Installation
 
 - [ ] MELCHIOR boots from the SSD with the USB drive removed.
-- [ ] Console menu shows `LAN (em0)` at `10.10.10.1/24`.
+- [ ] Console menu shows `LAN (re0)` at `10.10.10.1/24`.
 - [ ] Laptop can ping `10.10.10.1`.
 - [ ] Web interface is reachable at `https://10.10.10.1` and login succeeds.
 - [ ] Web interface shows the installed OPNsense version.
@@ -250,47 +248,38 @@ reachable from LAN while firewall rules are developed.
 Firmware updates require Internet access and are deferred until WAN-TRANSIT is
 configured. The installed version may be older than the current release.
 
-### Installation Results
+Installation results are recorded in
+[Part 2 — As-Installed Record](#part-2--as-installed-record).
 
-To be completed by the project owner. Do not record passwords here.
+## Next Steps (Planned at the End of Issue #14)
 
-| Item | Value |
-| --- | --- |
-| OPNsense version installed | |
-| File system | |
-| Interface assignment method (console or web interface) | |
-| LAN interface and address | |
-| Boots without USB drive | |
-| Web interface reachable | |
-| Power-loss restart confirmed | |
-| Configuration backup stored outside repository | |
-| Issues encountered | |
-| Date completed | |
+The router-on-a-stick configuration was planned for a later issue (Issue #15).
+The sequence planned at the end of Issue #14 was:
 
-## Next Steps
-
-The router-on-a-stick configuration is planned for a later issue. The expected
-sequence is:
-
-1. Create VLANs 10, 20, 30, 66, and 100 on `em0` in OPNsense.
+1. Create VLANs 10, 20, 30, 66, and 100 on `re0` in OPNsense.
 2. Configure the SG2210P port 1 trunk as documented in `ip-vlan-plan.md`.
-3. Move the LAN/MGMT role from untagged `em0` to the VLAN 10 interface
-   (`em0` VLAN 10), and assign VLAN 100 as WAN.
-4. Leave the parent `em0` interface unassigned, matching the PARKING native
+3. Move the LAN/MGMT role from untagged `re0` to the VLAN 10 interface
+   (`re0` VLAN 10), and assign VLAN 100 as WAN.
+4. Leave the parent `re0` interface unassigned, matching the PARKING native
    VLAN design.
 
 Step 3 changes the interface that management access depends on and can cause a
 lockout. A detailed migration order, including a temporary access port in
-VLAN 10 and console access as a fallback, will be documented before that work
-begins. This resolves the deferred **bootstrap and migration order** decision
-in `ip-vlan-plan.md`.
+VLAN 10 and console access as a fallback, should be documented before that
+work begins. This resolves the deferred **bootstrap and migration order**
+decision in `ip-vlan-plan.md`.
 
+Work under Issue #15 may already have performed some of these steps. That work
+is documented separately under Issue #15.
 
-## Installation Results
+# Part 2 — As-Installed Record
 
-OPNsense 26.7 was successfully installed on MELCHIOR.
+OPNsense 26.7 was successfully installed on MELCHIOR. The facts below are
+taken from the administrator's records in Issue #14, posted on 2026-11-28
+(UTC). Items that were not recorded are marked **Not recorded**. They are not
+assumed to have been completed.
 
-### Pre-Installation Verification
+## Pre-Installation Verification
 
 Before the existing Proxmox installation was erased, the OPNsense live environment was used to verify that MELCHIOR's hardware was detected correctly.
 
@@ -304,7 +293,7 @@ Verified hardware:
 
 The internal PNY CS900 SSD was selected as the OPNsense installation target. The existing Proxmox installation on MELCHIOR was erased as part of the installation.
 
-### Installation Configuration
+## Installation Configuration
 
 The following installation options were used:
 
@@ -317,7 +306,7 @@ The following installation options were used:
 
 A new root password was configured during installation.
 
-### Post-Installation Verification
+## Post-Installation Verification
 
 After installation, the USB installer was removed and MELCHIOR successfully booted OPNsense from the internal SSD.
 
@@ -344,6 +333,55 @@ Login with the newly configured root account was successful and the initial OPNs
 
 The wizard was not completed at this stage because production VLANs, interface assignments, and firewall policies will be configured separately according to the MAGI network design.
 
-### Result
+## Differences From the Planned Procedure
 
-MELCHIOR is now operational as a bare-metal OPNsense firewall/router and is ready for the next stage of MAGI network configuration.
+| Planned (Part 1) | As installed |
+| --- | --- |
+| Interface expected as `em0` (Intel) | Interface is `re0` |
+| LAN set from the console to `10.10.10.1/24` | Default LAN `192.168.1.1/24` retained |
+| DHCP server on LAN disabled | Default LAN DHCP server active; laptop received `192.168.1.160` |
+| Laptop configured statically at `10.10.10.200` | Laptop received an address through DHCP |
+| Setup wizard completed (hostname `melchior`, domain `magi.home.arpa`) | Setup wizard displayed but not completed |
+| Baseline administration settings and configuration backup | Not recorded |
+
+## Recorded Results
+
+| Item | Value |
+| --- | --- |
+| Installer image | OPNsense 26.7 amd64, VGA; SHA-256 checksum verified |
+| Existing data confirmed not needed | Not recorded |
+| BIOS version (before / after update) | Not recorded |
+| Boot mode | UEFI |
+| Secure Boot | Off |
+| SATA operation | Not recorded |
+| AC power recovery | Not recorded |
+| Wireless / Bluetooth | Not recorded |
+| Intel AMT | Not recorded |
+| Wake-on-LAN | Not recorded |
+| BIOS administrator password set | Not recorded |
+| Onboard NIC model | Not recorded |
+| OPNsense interface name | `re0` |
+| Onboard NIC MAC address | Not recorded in this public repository |
+| Link speed / duplex | Not recorded |
+| SSD model and device | PNY CS900 120 GB SSD (`ada0`) |
+| File system | ZFS, stripe; root `zroot/ROOT/default` |
+| Interface assignment method | None performed; default assignment retained |
+| LAN interface and address | `re0`, `192.168.1.1/24` |
+| Boots without USB drive | Yes |
+| Web interface reachable and login succeeds | Yes, `https://192.168.1.1` |
+| Setup wizard | Displayed; not completed |
+| Baseline administration settings (HTTPS-only GUI, SSH disabled, console password) | Not recorded |
+| Power-loss restart confirmed | Not recorded |
+| Configuration backup stored outside repository | Not recorded |
+| Date recorded | 2026-11-28 (UTC), Issue #14 |
+
+## Result
+
+At the end of Issue #14, MELCHIOR was operational as a bare-metal OPNsense
+firewall/router, reachable on its default LAN, and ready for the
+router-on-a-stick configuration planned under Issue #15.
+
+The items marked **Not recorded** should be confirmed or completed before
+MELCHIOR's configuration is changed further. In particular, a configuration
+backup and console access are required before any connectivity-affecting
+change.
