@@ -23,6 +23,22 @@ MAGI is being developed as a hands-on environment for learning and practicing:
 - Server administration
 - Infrastructure automation
 
+## Project Objectives
+
+The MAGI design is guided by four objectives:
+
+- **Monitoring** — Centralized visibility into the health and security of
+  MAGI systems and network segments.
+- **Automation** — Reproducible configuration and selected automated tasks
+  that reduce repetitive administrative work.
+- **Governance** — Documented decisions, reviewed changes, and administrator
+  approval for security-sensitive actions.
+- **Isolation** — Segmentation of systems and services by purpose and trust,
+  including an isolated penetration-testing environment.
+
+These objectives describe the project's focus. The MAGI acronym itself stands
+for **Modular Automated Grid Infrastructure**.
+
 The completed environment is planned to include a firewall, segmented networks,
 virtualized infrastructure services, centralized security monitoring, an
 isolated penetration-testing environment, DNS filtering, and selected automated
@@ -71,6 +87,7 @@ task is developed on its own branch and reviewed before being merged into
 - `paper/` — LaTeX source for the MAGI research paper
 - `scripts/` — Reusable scripts that become part of MAGI
 - `sandbox/` — Small experiments and proof-of-concept work
+- `CLAUDE.md` — Project instructions for Claude Code (imports `AGENTS.md`)
 - `AGENTS.md` — Instructions for coding and AI agents
 - `AGENT-LOG.md` — Substantial agent-assisted project work and verification
 
