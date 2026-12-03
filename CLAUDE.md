@@ -60,8 +60,13 @@ administrator before relying on or changing it.
 
 ### BALTHASAR Storage Decision
 
-- Proxmox VE is installed on the 250 GB SATA SSD using ext4 with LVM-thin.
-- The 256 GB M.2 SSD is reserved for virtual machine and container storage.
+This storage configuration is approved (Planned) but has not yet been
+implemented or verified.
+
+- Proxmox VE will be installed on the 250 GB SATA SSD using ext4 with
+  LVM-thin.
+- The 256 GB M.2 SSD will be reserved for virtual machine and container
+  storage.
 
 ### Ansible Control Node
 
