@@ -52,7 +52,7 @@ Issue #15, may not yet be reflected in the repository.
 
 ## BALTHASAR
 
-**Status:** Inspected; operational with BIOS/RTC warning
+**Status:** Proxmox VE 9.3.1 installed (Issue #19); baseline verification in progress; BIOS/RTC warning not rechecked
 
 | Component | Information |
 | --- | --- |
@@ -71,13 +71,15 @@ Issue #15, may not yet be reflected in the repository.
 | BIOS Version | 1.7.1 |
 | Intel VT-x | Enabled |
 | Intel VT-d | Enabled |
-| Current Operating System | Proxmox VE |
-| Current OS Access | Pre-existing installation; credentials unknown |
-| Condition | Powers on and boots successfully; no visible damage observed |
-| Known Limitations / Issues | BIOS reports time-of-day not set and invalid configuration information; system clock reset to an incorrect date, suggesting the RTC/CMOS battery may need replacement |
+| Current Operating System | Proxmox VE 9.3.1 on the 250 GB SATA SSD (ext4), freshly installed by the administrator under Issue #19; previous installation replaced. The old volume group `pve-OLD-907B2336` remains on the M.2 SSD, unchanged. |
+| Current OS Access | Root password set during installation; not recorded in the repository. Web interface and SSH reachable at `10.10.10.11`. |
+| Condition | Powers on and boots successfully; no visible damage observed; SMART health passed on both drives (administrator-observed) |
+| Known Limitations / Issues | BIOS reports time-of-day not set and invalid configuration information; system clock reset to an incorrect date, suggesting the RTC/CMOS battery may need replacement (observed at initial inspection; not rechecked since the Proxmox installation) |
 | Preliminary Role | Primary Proxmox virtualization host |
 
 BALTHASAR is planned as the primary Proxmox virtualization host for MAGI.
+Installation and baseline verification are recorded in the
+[BALTHASAR installation record](../virtualization/balthasar-proxmox-install.md).
 
 The system will provide capacity for infrastructure virtual machines and
 services. The BIOS/RTC issue should be addressed before the system is placed

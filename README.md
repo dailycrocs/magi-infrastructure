@@ -77,6 +77,9 @@ focused on building the core network: managed switch configuration, VLAN
 implementation (Issue #15), firewall rules, connectivity testing, and secure
 administrative access.
 
+Proxmox VE has been installed on BALTHASAR, and its baseline access and
+storage are being verified (Issue #19).
+
 Project work is tracked through GitHub milestones and issues. Each substantial
 task is developed on its own branch and reviewed before being merged into
 `main`.

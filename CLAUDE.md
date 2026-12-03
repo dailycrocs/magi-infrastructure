@@ -45,7 +45,7 @@ Keep this table consistent with `docs/hardware/inventory.md`.
 | --- | --- | --- | --- |
 | MELCHIOR | OPNsense firewall/router, router-on-a-stick on `re0` | `10.10.10.1` | Live; preserve all functional configuration |
 | SG2210P | Layer 2 managed PoE+ switch | `10.10.10.2` | Live; preserve all functional configuration |
-| BALTHASAR | Primary Proxmox VE host | `10.10.10.11` | Pending fresh installation by the administrator |
+| BALTHASAR | Primary Proxmox VE host | `10.10.10.11` | Proxmox VE 9.3.1 installed; baseline verification in progress (Issue #19); no Internet uplink yet |
 | CASPER | Secondary Proxmox VE host | `10.10.10.12` | Unavailable: missing power adapter |
 | DOGMA | Proposed Debian management and automation node | `10.10.10.13` | Pending hardware assessment |
 | ADAM / LILITH | Primary / secondary Pi-hole DNS | `10.10.20.11` / `10.10.20.12` | Awaiting PoE+ HATs |
@@ -60,8 +60,10 @@ administrator before relying on or changing it.
 
 ### BALTHASAR Storage Decision
 
-This storage configuration is approved (Planned) but has not yet been
-implemented or verified.
+This storage configuration is approved (Planned). The Proxmox installation on
+the SATA SSD with ext4 and an active LVM-thin storage is
+administrator-observed; the M.2 SSD has not been reconfigured (see
+`docs/virtualization/balthasar-proxmox-install.md`).
 
 - Proxmox VE will be installed on the 250 GB SATA SSD using ext4 with
   LVM-thin.
