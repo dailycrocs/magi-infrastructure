@@ -117,9 +117,13 @@ node. DOGMA may replace it once its hardware assessment is complete.
 
 The GitHub repository is **public**.
 
-- Use only the dedicated MAGI SSH key (`~/.ssh/magi_ed25519`), which is
-  passphrase-protected and loaded through `ssh-agent`. Never use, copy, or
-  read other private keys.
+- For MAGI infrastructure administration (SSH to MAGI hosts and Ansible),
+  use only the dedicated MAGI SSH key (`~/.ssh/magi_ed25519`), which is
+  passphrase-protected and loaded through `ssh-agent`.
+- The existing GitHub authentication setup may continue to be used for Git
+  and `gh` operations.
+- Never read, copy, print, or otherwise expose the contents of any private
+  key, including the MAGI key and GitHub keys.
 - The privileges of the automation account, including any sudo access,
   require a separate security review before implementation.
 - Never commit credentials, tokens, private keys, password hashes, vault
