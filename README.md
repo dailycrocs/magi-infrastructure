@@ -66,11 +66,16 @@ Detailed hardware information and planned system roles are maintained in the
 
 ## Current Status
 
-**Current milestone: Scope, Research & Architecture**
+**Current milestone: Core Network & Firewall**
 
-The project is currently focused on documenting the available hardware,
-defining system roles, establishing the research scope, evaluating major
-technology choices, and designing the initial network architecture.
+The Scope, Research & Architecture phase is complete. The hardware inventory,
+system roles, research scope, network architecture, and IP and VLAN plan are
+documented, and OPNsense has been selected as the firewall platform.
+
+OPNsense has been installed on MELCHIOR (Issue #14). The project is currently
+focused on building the core network: managed switch configuration, VLAN
+implementation (Issue #15), firewall rules, connectivity testing, and secure
+administrative access.
 
 Project work is tracked through GitHub milestones and issues. Each substantial
 task is developed on its own branch and reviewed before being merged into
@@ -79,20 +84,28 @@ task is developed on its own branch and reviewed before being merged into
 ## Repository Structure
 
 - `docs/` — Technical documentation for the MAGI environment
+- `notes/` — Research question, methodology plan, and literature notes
+- `paper/` — LaTeX source for the MAGI research paper
 - `scripts/` — Reusable scripts that become part of MAGI
 - `sandbox/` — Small experiments and proof-of-concept work
 - `CLAUDE.md` — Project instructions for Claude Code (imports `AGENTS.md`)
 - `AGENTS.md` — Instructions for coding and AI agents
 - `AGENT-LOG.md` — Substantial agent-assisted project work and verification
 
-Additional research and paper directories will be added as their corresponding
-project issues are completed.
-
 ## Documentation
 
 Current documentation:
 
+### Hardware
+
 - [Hardware Inventory](docs/hardware/inventory.md)
+- [Initial Architecture](docs/hardware/initial-architecture.md)
+
+### Network
+
+- [IP and VLAN Plan](docs/network/ip-vlan-plan.md)
+- [Firewall Platform](docs/network/firewall-platform.md)
+- [MELCHIOR OPNsense Installation](docs/network/melchior-opnsense-install.md)
 
 More technical documentation will be added as the project progresses.
 

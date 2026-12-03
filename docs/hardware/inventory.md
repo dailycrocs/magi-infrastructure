@@ -8,7 +8,7 @@ configuration changes are made.
 
 ## MELCHIOR
 
-**Status:** Inspected and operational
+**Status:** OPNsense installed (Issue #14); operational as the MAGI firewall/router
 
 | Component | Information |
 | --- | --- |
@@ -20,29 +20,33 @@ configuration changes are made.
 | Memory | 16 GB DDR4 |
 | Memory Configuration | 2 × 8 GB, dual channel |
 | Memory Speed | 2666 MHz |
-| Storage | 120 GB PNY SATA SSD |
+| Storage | PNY CS900 120 GB SATA SSD |
 | M.2 Storage Slot | PCIe M.2 slot empty |
-| Ethernet | 1 onboard Ethernet port |
+| Ethernet | 1 onboard Ethernet port (`re0` under OPNsense) |
 | Wireless | Qualcomm Wi-Fi adapter installed |
 | Bluetooth | Installed |
 | BIOS Version | 1.4.4 |
 | Intel VT-x | Enabled |
 | Intel VT-d | Enabled |
-| Current Operating System | Proxmox VE |
-| Current OS Access | Pre-existing installation; credentials unknown |
+| Current Operating System | OPNsense 26.7 on ZFS (installed under Issue #14; previous Proxmox VE installation erased) |
+| Current OS Access | Root password set during installation; not recorded in the repository |
 | Condition | Powers on and boots successfully; no visible damage, missing covers, or broken ports observed |
 | Known Limitations / Issues | Small 120 GB system drive; only one onboard Ethernet interface; shared pool of two Dell power adapters across three OptiPlex systems |
-| Preliminary Role | MAGI firewall / router |
+| Role | MAGI firewall / router |
 
-MELCHIOR is planned to provide the firewall and routing functions for MAGI.
+MELCHIOR provides the firewall and routing functions for MAGI.
 
 Because the system has only one onboard Ethernet interface, the preliminary
 firewall design will require VLAN trunking and a router-on-a-stick style
 configuration through the managed switch rather than separate physical WAN
 and LAN interfaces.
 
-The final firewall platform will be either pfSense or OPNsense and will be
-selected before implementation.
+OPNsense has been selected as the firewall platform. See the
+[firewall platform decision](../network/firewall-platform.md) and the
+[installation record](../network/melchior-opnsense-install.md).
+
+Configuration performed after the installation, including work under
+Issue #15, may not yet be reflected in the repository.
 
 ---
 
