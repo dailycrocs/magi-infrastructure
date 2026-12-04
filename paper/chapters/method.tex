@@ -1,19 +1,463 @@
 % MAGI Infrastructure - Method
 %
-% This chapter will document how the MAGI Infrastructure environment
-% was designed, implemented, and evaluated.
+% Draft 1 (2026-12-04). Sources: notes/methodology-plan.md,
+% docs/hardware/inventory.md, docs/network/ip-vlan-plan.md,
+% docs/network/firewall-platform.md, docs/network/router-on-a-stick.md (#15),
+% docs/virtualization/balthasar-proxmox-install.md (#19),
+% docs/security/automation-account-review.md (#19),
+% docs/virtualization/demo-vms-plan.md (#22).
 %
-% Planned content:
-% - Hardware used in the MAGI environment
-% - Network architecture and segmentation design
-% - Firewall and routing configuration
-% - Virtualization platform and virtual machine layout
-% - Infrastructure services deployed
-% - Centralized security monitoring and SIEM configuration
-% - Secure remote administration
-% - Isolated penetration-testing environment
-% - Automation and monitoring scripts
-% - Testing procedures and evaluation criteria
+% Citations are deliberately omitted until sources have been reviewed by the
+% administrator (see notes/literature/README.md). Places where a citation is
+% expected are marked "% CITE:".
 %
-% Figures, tables, configuration excerpts, and test procedures will be
-% added as the implementation progresses.
+% Sections marked "% UPDATE:" describe work that was not complete when this
+% draft was written and must be checked against the final results.
+
+This chapter describes how the MAGI environment was designed, built, and
+evaluated. It begins with the research approach and the governance process
+that controlled every change, then describes the hardware, the network and
+firewall design, the virtualization platform, the monitoring system, the
+isolated testing environment, administrative access, and automation. It ends
+with the procedure used to evaluate whether the environment meets its
+objectives.
+
+\section{Research Approach}
+
+The project follows an iterative build-and-evaluate approach. MAGI was
+developed in six phases: scope, research, and architecture; core network and
+firewall; virtualization and infrastructure services; security monitoring;
+penetration testing, detection, and automation; and final evaluation. Each
+phase was divided into GitHub issues with defined acceptance criteria, and
+each component was designed, implemented, tested, and documented before work
+moved to the next phase.
+% CITE: design science research / iterative development methodology.
+
+Two principles shaped the method. First, every design decision was
+documented before it was implemented, together with the alternatives that
+were considered. Second, every result was labeled according to how it was
+obtained. The project distinguishes between configuration that is only
+\emph{documented}, configuration that is \emph{planned} (approved but not
+applied), and configuration that is \emph{verified live}. Verified results
+are further labeled as \emph{administrator-observed}, when the administrator
+saw them on a device's interface or console, or \emph{agent-verified}, when
+they were confirmed by a read-only check run by an AI agent with the
+administrator's approval. Results that could not be confirmed are recorded as
+\emph{not recorded}. This labeling makes the strength of each piece of
+evidence explicit and prevents planned configuration from being reported as
+fact.
+
+\section{Governance and Change Control}
+\label{sec:governance}
+
+Governance is one of MAGI's four objectives, and it was applied to the
+project itself. All work is tracked in a public GitHub repository. Each
+substantial task has its own issue and its own branch, named
+\texttt{<issue>-<slug>}, and changes reach the main branch only through a
+pull request that the administrator reviews and merges. Commits are made one
+meaningful change at a time.
+
+Changes to live systems follow a stricter process. Any change that can affect
+connectivity or management access, such as a firewall, switch, or host
+network change, requires five things before it is made:
+
+\begin{enumerate}
+  \item a verified record of the current state;
+  \item a configuration backup stored outside the repository;
+  \item confirmed console or out-of-band access;
+  \item a written runbook that includes a rollback procedure; and
+  \item explicit approval by the administrator.
+\end{enumerate}
+
+Every other change to a live system, including package installation,
+virtual machine creation, and reboots, also requires explicit approval.
+Read-only inspection of a live system is proposed and approved before it
+runs. Credentials, private keys, and device configuration exports are never
+committed; the repository's \texttt{.gitignore} excludes common secret and
+export file types.
+
+\subsection{AI-Assisted Work}
+
+The project was carried out with the assistance of an AI coding agent
+(Claude Code), which the course permits. The agent drafted documentation,
+runbooks, and this paper, proposed configurations, and ran approved read-only
+checks from the administrator's workstation. The administrator performed all
+changes to physical devices and web interfaces, approved every live change
+and every commit individually, and retained final responsibility for
+decisions and conclusions. Agent behavior was constrained by project
+instruction files (\texttt{AGENTS.md} and \texttt{CLAUDE.md}) that encode the
+rules above, and substantial agent contributions, together with what the
+administrator personally verified, are recorded in \texttt{AGENT-LOG.md}.
+This arrangement is itself part of the Governance objective: it tests whether
+a single administrator can use an AI agent productively while keeping
+security-sensitive actions under human control.
+
+\section{Hardware}
+
+MAGI is built from repurposed and low-cost hardware (Table~\ref{tab:hardware}).
+Three Dell OptiPlex 3070 Micro computers provide the firewall and
+virtualization hosts, and a TP-Link Omada SG2210P managed switch connects
+them. Each OptiPlex has a single onboard Ethernet interface, a constraint
+that drove several design decisions. Only MELCHIOR and BALTHASAR were
+required for the initial deployment; CASPER is unavailable until a third
+power adapter is obtained, and the remaining systems are planned for later
+phases.
+
+\begin{table}[htbp]
+  \centering
+  \caption{MAGI hardware and roles.}
+  \label{tab:hardware}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l L L >{\raggedright\arraybackslash}p{2.3cm}@{}}
+    \toprule
+    System & Hardware & Role & Status \\
+    \midrule
+    MELCHIOR & OptiPlex 3070 Micro, Core i5-9500T, 16\,GB RAM, 120\,GB SSD & Firewall and router (OPNsense) & Deployed \\
+    BALTHASAR & OptiPlex 3070 Micro, Core i5-9500T, 16\,GB RAM, 250\,GB SATA and 256\,GB NVMe SSDs & Primary virtualization host (Proxmox VE) & Deployed \\
+    SG2210P & TP-Link Omada, 8 PoE+ ports, 2 SFP slots & Managed Layer~2 switch & Deployed \\
+    CASPER & OptiPlex 3070 Micro & Secondary virtualization host & Awaiting power adapter \\
+    DOGMA & 10ZiG 6000q thin client & Management and monitoring node & Planned \\
+    ADAM, LILITH & Raspberry Pi 5, 16\,GB RAM & Primary and secondary DNS filtering & Awaiting PoE+ HATs \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Network Architecture}
+
+\subsection{Segmentation Design}
+
+The network is divided into VLANs according to the purpose and trust level
+of the systems they contain (Table~\ref{tab:vlans}).
+% CITE: network segmentation guidance (e.g. NIST SP 800-207 / CIS controls).
+Each internal VLAN uses one \texttt{/24} subnet whose third octet matches the
+VLAN ID, and MELCHIOR is the gateway (\texttt{.1}) of every subnet. The
+\texttt{10.10.0.0/16} range was chosen so that it cannot overlap with the
+\texttt{192.168.x.0/24} ranges commonly used by consumer ISP gateways. VLAN~1
+is not used for MAGI traffic, and an unrouted PARKING VLAN (999) is assigned
+to MELCHIOR's untagged trunk traffic and to unused ports.
+
+\begin{table}[htbp]
+  \centering
+  \caption{MAGI VLANs and subnets.}
+  \label{tab:vlans}
+  \small
+  \begin{tabularx}{\textwidth}{@{}r l l L@{}}
+    \toprule
+    VLAN & Name & Subnet & Purpose \\
+    \midrule
+    10 & MGMT & \texttt{10.10.10.0/24} & Firewall, switch, and hypervisor management; administrator workstation \\
+    20 & INFRA & \texttt{10.10.20.0/24} & Infrastructure services, including the SIEM \\
+    30 & CLIENTS & \texttt{10.10.30.0/24} & Everyday client devices (reserved for later use) \\
+    66 & PENTEST & \texttt{10.10.66.0/24} & Isolated penetration testing and vulnerable targets \\
+    100 & WAN-TRANSIT & ISP-assigned & Link between the ISP gateway and MELCHIOR's WAN interface only \\
+    999 & PARKING & none & Native VLAN of the trunk and unused ports; never routed \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The trust order, from most to least trusted, is MGMT, INFRA, CLIENTS, and
+PENTEST. Traffic between VLANs is denied by default and permitted only by
+explicit firewall rules. PENTEST is the least trusted segment: it may not
+initiate connections to any other VLAN or to the Internet, and the plan also
+denies MGMT access to PENTEST, so that testing systems are operated only
+through the hypervisor console.
+
+\subsection{Router-on-a-Stick}
+
+Because MELCHIOR has only one Ethernet interface, the WAN and all internal
+VLANs share a single IEEE~802.1Q trunk between MELCHIOR and switch port~1
+(Figure~\ref{fig:topology}). OPNsense creates one VLAN device per tag on its
+physical interface (\texttt{re0}) and assigns each to a logical firewall
+interface. The ISP gateway connects to switch port~2 as an access port in
+WAN-TRANSIT (VLAN~100), which is carried only on ports~1 and~2. MELCHIOR
+obtains its WAN address from the ISP gateway by DHCP and translates MAGI's
+private addresses, so outbound traffic passes through two layers of network
+address translation (double NAT). Double NAT was accepted because it requires
+no change to the ISP gateway and keeps the household network unchanged.
+% CITE: 802.1Q standard; router-on-a-stick design reference.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      font=\small,
+      box/.style={draw, rounded corners, align=center, minimum height=9mm, inner sep=4pt},
+      vm/.style={draw, dashed, rounded corners, align=center, inner sep=3pt, font=\footnotesize},
+      link/.style={thick},
+      lbl/.style={font=\scriptsize, align=center, fill=white, inner sep=1pt}
+    ]
+    \node[box] (inet) {Internet};
+    \node[box, below=7mm of inet] (isp) {ISP gateway\\\texttt{192.168.1.0/24}};
+    \node[box, below=14mm of isp, minimum width=60mm] (sw) {SG2210P managed switch};
+    \node[box, right=30mm of sw] (mel) {MELCHIOR\\OPNsense\\\texttt{re0}: VLANs 10, 20,\\30, 66, 100};
+    \node[box, below left=18mm and 8mm of sw.south] (bal) {BALTHASAR\\Proxmox VE\\\texttt{10.10.10.11}};
+    \node[box, below right=18mm and 8mm of sw.south] (ws) {Administrator\\workstation\\(MGMT)};
+
+    \node[vm, below=10mm of bal] (kali) {\texttt{kali}\\VLAN 66};
+    \node[vm, left=6mm of kali] (wz) {\texttt{wazuh}\\VLAN 20};
+    \node[vm, right=6mm of kali] (tgt) {\texttt{target}\\VLAN 66};
+
+    \draw[link] (inet) -- (isp);
+    \draw[link] (isp) -- node[lbl]{port 2, access VLAN 100} (sw);
+    \draw[line width=1.6pt] (sw) -- node[font=\scriptsize, align=center, above=2pt]{port 1\\802.1Q trunk} (mel);
+    \draw[link] (sw.south) ++(-15mm,0) -- node[lbl]{port 3: untagged 10,\\tagged 20, 66} (bal);
+    \draw[link] (sw.south) ++(15mm,0) -- node[lbl]{port 5:\\access VLAN 10} (ws);
+    \draw[dashed] (bal) -- (wz);
+    \draw[dashed] (bal) -- (kali);
+    \draw[dashed] (bal) -- (tgt);
+  \end{tikzpicture}
+  \caption{Physical topology and VLAN carriage of the initial deployment.
+  Virtual machines (dashed) attach to a VLAN-aware bridge on BALTHASAR and
+  are assigned a VLAN by tag.}
+  \label{fig:topology}
+\end{figure}
+
+\subsection{Switch Configuration}
+
+The SG2210P operates purely at Layer~2. Table~\ref{tab:ports} lists the
+port configuration used in the initial deployment. BALTHASAR's port carries
+MGMT untagged, so the host remains reachable for recovery even if its VLAN
+configuration is wrong, while virtual machine traffic for INFRA and PENTEST is
+tagged. The switch is managed at \texttt{10.10.10.2} in MGMT. Because the
+SG2210P has no console port, one port (port~8) is kept as a
+\emph{break-glass} port in the switch's default management VLAN, so that the
+switch can be recovered in-band if management on VLAN~10 is lost. This port
+was added after management access to the switch was lost and recovered
+during implementation, an event discussed in Chapter~5.
+
+\begin{table}[htbp]
+  \centering
+  \caption{SG2210P port configuration.}
+  \label{tab:ports}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l l l L@{}}
+    \toprule
+    Port & Connected device & Untagged / PVID & Tagged VLANs \\
+    \midrule
+    1 & MELCHIOR & 999 (PARKING) & 10, 20, 30, 66, 100 \\
+    2 & ISP gateway & 100 & -- \\
+    3 & BALTHASAR & 10 & 20, 66 \\
+    4 & CASPER (future) & 10 & 20, 66 \\
+    5 & Administrator workstation & 10 & -- \\
+    6, 7 & ADAM, LILITH (future) & 20 & -- \\
+    8 & Break-glass management & 1 & -- \\
+    9, 10 (SFP) & Unused & 999 & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Firewall}
+
+\subsection{Platform Selection}
+
+Two FreeBSD-based open-source firewall platforms were compared: pfSense and
+OPNsense. Both satisfied the core requirements: VLANs on a single interface,
+default-deny inter-VLAN filtering, per-VLAN DHCP and DNS, remote syslog,
+VPN support, and an intrusion detection system. OPNsense Community Edition
+was selected for four reasons. It includes a built-in REST API that supports
+MAGI's automation goal; its major upgrades are free and performed online on
+third-party hardware such as MELCHIOR, which reduces maintenance for a single
+administrator; it includes WireGuard and Suricata without additional
+packages; and its licensing model had been stable, while pfSense's edition and
+upgrade model was changing at the time of the decision. The accepted
+trade-off was a smaller body of third-party tutorials. OPNsense~26.7 was
+installed on MELCHIOR on a single-disk ZFS pool.
+% CITE: OPNsense documentation; Netgate pfSense announcement.
+
+\subsection{Firewall Policy}
+
+The firewall implements the default-deny matrix of the network design. At the
+start of the deployment, only the MGMT interface (labeled LAN in OPNsense)
+had pass rules, which permitted MGMT to reach any destination; all other
+internal interfaces relied on OPNsense's implicit deny. To support the
+monitoring server and to enforce PENTEST isolation, the rules in
+Table~\ref{tab:rules} were added. Rules are evaluated top-down and the first
+match wins, so their order matters. An alias, \texttt{RFC1918}, groups the
+three private IPv4 ranges so that a single rule can block INFRA from every
+internal network, including the household network behind the ISP gateway,
+while a later rule allows INFRA to reach the Internet for software
+installation and updates.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Firewall rules added for the demonstration environment, in
+  evaluation order per interface.}
+  \label{tab:rules}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l l l l L@{}}
+    \toprule
+    Rule & Interface & Action & Destination & Purpose \\
+    \midrule
+    F1a & INFRA & Pass & MELCHIOR, TCP/UDP 53 & DNS from the firewall \\
+    F1b & INFRA & Pass & MELCHIOR, UDP 123 & Time synchronization from the firewall \\
+    F2a & INFRA & Block (logged) & \texttt{RFC1918} & No connections from INFRA to other internal networks \\
+    F2b & INFRA & Pass & any & Internet access for package installation \\
+    F3 & MGMT & Block (logged) & PENTEST network & Enforces ``MGMT may not reach PENTEST''; placed above the MGMT pass rules \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+PENTEST received no pass rules, so all traffic initiated from it is dropped
+by the implicit deny. Systems inside PENTEST can still communicate with each
+other directly through the hypervisor bridge without passing through the
+firewall, which allows testing within the segment. The broad MGMT pass rule
+was retained for the initial deployment; replacing it with a least-privilege
+rule set is left for future work.
+
+\section{Virtualization Platform}
+
+BALTHASAR runs Proxmox VE~9.3.1, installed on its SATA SSD with an ext4 root
+file system and an LVM-thin pool for virtual machine disks. The host is
+managed at \texttt{10.10.10.11} and uses the Proxmox no-subscription
+repository; automatic upgrades are deliberately not configured, so every
+update is reviewed and approved. The host's Linux bridge, \texttt{vmbr0},
+was made VLAN-aware, so each virtual network interface can be placed in a
+VLAN by setting a tag. Every virtual machine interface carries an explicit
+tag, because untagged traffic on BALTHASAR's switch port would land in MGMT.
+The Proxmox firewall is not used on the virtual machines; all filtering is
+performed centrally by MELCHIOR.
+
+Table~\ref{tab:vms} lists the virtual machines of the demonstration
+environment. Memory was the tightest resource: the planned machines use
+12\,GB of BALTHASAR's 16\,GB, so the testing machines are started only when
+needed.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Virtual machines on BALTHASAR.}
+  \label{tab:vms}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l r l l L@{}}
+    \toprule
+    VM & VLAN & Address & Resources & Purpose \\
+    \midrule
+    \texttt{wazuh} & 20 & \texttt{10.10.20.20} & 4 vCPU, 8\,GB, 50\,GB & Wazuh SIEM, all-in-one (Ubuntu Server 24.04 LTS) \\
+    \texttt{kali} & 66 & \texttt{10.10.66.10} & 2 vCPU, 3\,GB, 30\,GB & Attacker workstation (Kali Linux) \\
+    \texttt{target} & 66 & \texttt{10.10.66.20} & 1 vCPU, 1\,GB, 10\,GB & Intentionally vulnerable target (Metasploitable~2) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+% UPDATE: confirm the kali and target rows once stages K and T are complete.
+
+Installation media were downloaded directly to the hypervisor and verified
+against the vendor's published SHA-256 checksums before use. Snapshots were
+taken before major software installations so that a failed installation
+could be reverted quickly.
+
+\section{Centralized Security Monitoring}
+
+Wazuh was chosen as the security information and event management (SIEM)
+platform because it is open source, combines log analysis, intrusion
+detection, file integrity monitoring, and configuration assessment in one
+product, and can run as a single all-in-one virtual machine at homelab scale.
+% CITE: Wazuh documentation; SIEM background.
+The server was installed on Ubuntu Server 24.04 LTS, the newest Ubuntu
+release supported by Wazuh~4.14, using the vendor's official installation
+assistant. The VM was sized to the vendor's all-in-one recommendation for up
+to 25 agents (4 vCPU, 8\,GB of memory, 50\,GB of storage). The SIEM sits in
+INFRA and is reached from MGMT through the existing MGMT rule; its dashboard
+uses HTTPS.
+
+Two data sources were planned. A Wazuh agent on BALTHASAR collects the
+hypervisor's authentication logs, file integrity events, and configuration
+assessment results. The agent was installed from a single package rather than
+by adding the vendor's repository to the hypervisor, so it is never upgraded
+automatically. MELCHIOR's firewall logs are to be forwarded to the SIEM by
+remote syslog.
+% UPDATE: confirm MELCHIOR syslog forwarding (stage W4) and whether Wazuh
+% decodes OPNsense logs without custom decoders.
+
+The network design creates a constraint for monitoring. It allows every VLAN
+except PENTEST to send logs to the SIEM. Installing an agent on the
+vulnerable target would therefore have required an exception allowing PENTEST
+to reach INFRA, which would weaken the segment's isolation. Instead, PENTEST is
+observed from outside: attempts by its systems to leave the segment are
+blocked and logged by MELCHIOR, and those logs are forwarded to the SIEM.
+This keeps the isolation boundary intact while still making testing activity
+visible.
+
+\section{Isolated Penetration-Testing Environment}
+
+The testing environment consists of an attacker virtual machine running Kali
+Linux and a target virtual machine running Metasploitable~2, an
+intentionally vulnerable Linux distribution designed for security training.
+Both are placed in PENTEST with static addresses. Metasploitable~2 was chosen
+because it is self-contained and needs no Internet access, whereas a
+general-purpose target would have required temporary Internet access from
+PENTEST. Because the target is an old 32-bit system, it uses emulated legacy
+hardware (an IDE disk and an Intel E1000 network adapter). Its default
+credentials are publicly documented, so it must never be connected outside
+PENTEST. Both machines are operated only through the Proxmox console, in line
+with the rule that MGMT may not reach PENTEST. All testing is confined to
+systems created for that purpose.
+% UPDATE: confirm against the stage K and T results.
+
+\section{Administrative Access}
+
+All administration is performed from MGMT. The administrator workstation
+connects to switch port~5 in MGMT, and the web interfaces of MELCHIOR, the
+switch, BALTHASAR, and the SIEM are reachable only from that network. Physical
+consoles (monitor and keyboard) were confirmed for MELCHIOR and BALTHASAR
+before any connectivity-affecting change.
+
+Automated access to BALTHASAR uses a dedicated, unprivileged account
+created after a written security review (\texttt{magi-ansible}). The account
+has no password and accepts only a dedicated, passphrase-protected Ed25519
+key, restricted to connections from MGMT and with port, agent, and X11
+forwarding disabled. The key is loaded into an SSH agent for a limited
+lifetime (four hours), and the host key is pinned. Passwordless
+\texttt{sudo} was rejected because theft of the key would then equal full
+control of the hypervisor; a command allowlist was rejected because Ansible
+escalates privileges through a generic shell. The adopted interim model
+grants the account no privileges and requires the administrator to type the
+root password for any privileged automated task, so no unattended root
+change is possible.
+
+\section{Automation}
+
+Ansible was selected as the automation tool because it is agentless,
+operates over SSH, and supports a check mode that reports intended changes
+before they are applied. The administrator's workstation (WSL Ubuntu) serves
+as the temporary control node. Project rules require every playbook to be
+run in check mode first, require secret-handling tasks to suppress their
+output, and do not treat check mode as a guarantee that a task is read-only.
+For the demonstration, automation is limited to a read-only health check of
+MAGI hosts and services, in keeping with the project's principle of
+automating only tasks whose safety has been established.
+% UPDATE: describe the implemented health-check playbook and its checks.
+% CITE: Ansible documentation.
+
+\section{Evaluation Method}
+
+The environment was evaluated with scenarios defined in advance, each with a
+procedure and a pass criterion (Table~\ref{tab:scenarios}). Each scenario
+generates controlled activity and checks whether the relevant control or
+monitoring function behaves as intended. Results are reported only after
+they have been reproduced, and each is labeled as administrator-observed or
+agent-verified. In addition to the scenarios, each change was followed by
+connectivity checks that confirmed permitted traffic still worked and
+blocked traffic was still blocked; these checks are reported with the
+corresponding results.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Evaluation scenarios.}
+  \label{tab:scenarios}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l l L L@{}}
+    \toprule
+    \# & Objective & Procedure & Pass criterion \\
+    \midrule
+    S1 & Monitoring & Repeated failed SSH logins to BALTHASAR from the workstation & SIEM shows authentication-failure alerts for BALTHASAR \\
+    S2 & Monitoring & Change a file in a monitored directory on BALTHASAR & SIEM shows the file integrity event \\
+    S3 & Isolation & Scan the target from Kali & Scan succeeds within PENTEST \\
+    S4 & Isolation & From Kali, attempt to reach the hypervisor, the SIEM, the firewall, and the Internet & All attempts fail and the firewall logs the blocks \\
+    S5 & Monitoring and Isolation & The blocked attempts from S4 & Visible in the SIEM through firewall log forwarding, or in the firewall's live log as a fallback \\
+    S6 & Isolation & From the SIEM VM, attempt to reach MGMT and the household network & Blocked by rule F2a \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Firewall rule F3 was additionally tested directly: an ICMP echo request from
+the workstation to MELCHIOR's PENTEST address was answered before the rule
+was applied and dropped afterwards, and the firewall log recorded each blocked
+packet with the rule's description.
