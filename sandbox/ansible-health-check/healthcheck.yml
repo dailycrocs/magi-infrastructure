@@ -1,0 +1,157 @@
+---
+# MAGI read-only health check
+#
+# Every task in this playbook only reads state. Tasks that run commands set
+# `changed_when: false` and `check_mode: false` so that they also run (read
+# only) under --check. No task uses privilege escalation (become), and no
+# module that can change state (copy, file, lineinfile, package, service,
+# systemd, user, ...) is used.
+#
+# Run (after administrator approval):
+#   SSH_AUTH_SOCK=~/.ssh/agent/magi.sock ansible-playbook healthcheck.yml --check --diff
+
+- name: Control-node checks (reachability and isolation from MGMT)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    must_reply:
+      - { name: MELCHIOR (MGMT gateway), ip: 10.10.10.1 }
+      - { name: SG2210P switch, ip: 10.10.10.2 }
+      - { name: BALTHASAR, ip: 10.10.10.11 }
+      - { name: wazuh SIEM VM, ip: 10.10.20.20 }
+    must_not_reply:
+      - { name: MELCHIOR PENTEST address (rule F3), ip: 10.10.66.1 }
+    web_endpoints:
+      - { name: OPNsense web interface, url: "https://10.10.10.1/" }
+      - { name: Proxmox web interface, url: "https://10.10.10.11:8006/" }
+      - { name: Wazuh dashboard, url: "https://10.10.20.20/" }
+  tasks:
+    - name: Ping hosts that must be reachable from MGMT
+      ansible.builtin.command: "ping -c 2 -W 2 {{ item.ip }}"
+      loop: "{{ must_reply }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: reach
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Ping addresses that must NOT be reachable from MGMT (isolation)
+      ansible.builtin.command: "ping -c 2 -W 2 {{ item.ip }}"
+      loop: "{{ must_not_reply }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: isolated
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Check web interfaces respond (status only, no login)
+      ansible.builtin.uri:
+        url: "{{ item.url }}"
+        method: GET
+        validate_certs: false     # self-signed certificates inside MAGI
+        follow_redirects: none
+        status_code: [200, 301, 302, 303, 401, 403]
+        timeout: 10
+      loop: "{{ web_endpoints }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: web
+      failed_when: false
+      check_mode: false
+
+    - name: Report reachability, isolation, and web status
+      ansible.builtin.debug:
+        msg:
+          reachable: >-
+            {{ reach.results | map(attribute='item.name') |
+               zip(reach.results | map(attribute='rc') | map('int') |
+                   map('ternary', 'FAIL', 'OK') ) | map('join', ': ') | list }}
+          isolation: >-
+            {{ isolated.results | map(attribute='item.name') |
+               zip(isolated.results | map(attribute='rc') | map('int') |
+                   map('ternary', 'OK (no reply)', 'FAIL (replied)')) |
+               map('join', ': ') | list }}
+          web: >-
+            {{ web.results | map(attribute='item.name') |
+               zip(web.results | map(attribute='status', default='no response') |
+                   map('string')) | map('join', ': ') | list }}
+
+    - name: Fail if any expected host is unreachable
+      ansible.builtin.assert:
+        that: reach.results | selectattr('rc', 'ne', 0) | list | length == 0
+        fail_msg: "Unreachable: {{ reach.results | selectattr('rc', 'ne', 0) | map(attribute='item.name') | list }}"
+        success_msg: All MGMT-reachable hosts replied
+
+    - name: Fail if isolation is broken
+      ansible.builtin.assert:
+        that: isolated.results | selectattr('rc', 'eq', 0) | list | length == 0
+        fail_msg: "ISOLATION BROKEN, replied: {{ isolated.results | selectattr('rc', 'eq', 0) | map(attribute='item.name') | list }}"
+        success_msg: PENTEST is not reachable from MGMT (F3 holds)
+
+- name: BALTHASAR checks (read-only, unprivileged)
+  hosts: proxmox
+  gather_facts: true
+  gather_subset:
+    - "!all"      # keeps the minimal subset (distribution, kernel, ...)
+    - hardware    # mounts, for disk usage
+  vars:
+    required_services:
+      - pveproxy
+      - pvedaemon
+      - pve-cluster
+      - pvestatd
+      - sshd
+      - chrony
+      - wazuh-agent
+    root_fs_max_percent: 85
+  tasks:
+    - name: Check required services are active
+      ansible.builtin.command: "systemctl is-active {{ item }}"
+      loop: "{{ required_services }}"
+      register: services
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Check for failed systemd units
+      ansible.builtin.command: systemctl --failed --no-legend --plain
+      register: failed_units
+      changed_when: false
+      check_mode: false
+
+    - name: Read uptime and load
+      ansible.builtin.command: uptime
+      register: uptime_out
+      changed_when: false
+      check_mode: false
+
+    - name: Calculate root file system usage
+      ansible.builtin.set_fact:
+        root_fs_percent: >-
+          {{ (100 * (1 - (ansible_mounts | selectattr('mount', 'equalto', '/') | first).size_available
+               / (ansible_mounts | selectattr('mount', 'equalto', '/') | first).size_total)) | round(1) }}
+
+    - name: Report BALTHASAR health
+      ansible.builtin.debug:
+        msg:
+          os: "{{ ansible_distribution }} {{ ansible_distribution_version }}"
+          kernel: "{{ ansible_kernel }}"
+          uptime: "{{ uptime_out.stdout | trim }}"
+          root_fs_used_percent: "{{ root_fs_percent }}"
+          services: >-
+            {{ services.results | map(attribute='item') |
+               zip(services.results | map(attribute='stdout')) |
+               map('join', ': ') | list }}
+          failed_units: "{{ failed_units.stdout_lines | default([]) }}"
+
+    - name: Fail on inactive services, failed units, or a nearly full disk
+      ansible.builtin.assert:
+        that:
+          - services.results | rejectattr('stdout', 'equalto', 'active') | list | length == 0
+          - failed_units.stdout | trim | length == 0
+          - root_fs_percent | float < root_fs_max_percent
+        fail_msg: BALTHASAR health check failed; see the report above
+        success_msg: BALTHASAR healthy
