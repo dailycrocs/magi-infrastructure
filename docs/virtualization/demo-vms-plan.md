@@ -6,12 +6,13 @@ on BALTHASAR.
 
 ## Document Status
 
-**State: Stage F applied (2026-12-04); remaining stages planned.** Design
-decisions accepted by the administrator (2026-12-03). The MELCHIOR firewall
-rules (stage F) have been applied and tested; see
-[Stage F Results](#stage-f-results-2026-12-04). No VMs or software
-installations described here have been performed. Each change requires
-explicit administrator approval before it is made.
+**State: Stages F and W1–W3 applied, scenario S1 passed (2026-12-04);
+remaining stages planned.** Design decisions accepted by the administrator
+(2026-12-03). See [Stage F Results](#stage-f-results-2026-12-04),
+[Wazuh Implementation Results](#wazuh-implementation-results-2026-12-04), and
+[Scenario Results](#scenario-results). The `kali` and `target` VMs (stages K
+and T) and MELCHIOR syslog forwarding (stage W4) have not been performed. Each
+change requires explicit administrator approval before it is made.
 
 Related records:
 
@@ -145,6 +146,70 @@ require an exception from PENTEST into INFRA.
 
 This keeps PENTEST fully isolated while still making its activity visible.
 
+## Wazuh Implementation Results (2026-12-04)
+
+During this work MELCHIOR froze because of its network driver, which
+interrupted the Ubuntu installation. The incident and its fix are recorded in
+the MELCHIOR router-on-a-stick record (Issue #15).
+
+### W1: `wazuh` VM and Ubuntu Server
+
+| Step | Result | Source |
+| --- | --- | --- |
+| Ubuntu Server 24.04.5 LTS ISO downloaded to `local` with Proxmox "Download from URL" | TASK OK, 4,080,486,400 bytes | Administrator-observed |
+| ISO SHA-256 compared with Ubuntu's published `SHA256SUMS` | Match (`97f3d7ff…ae0fd8`); the GPG signature of `SHA256SUMS` was not verified | Agent-verified (read-only SSH as `magi-ansible`) |
+| VM 201 created | 4 cores (CPU type `host`, changed from the default `x86-64-v2-AES` before creation), 8 GiB RAM, q35, SeaBIOS, VirtIO SCSI single, 50 GB disk on `local-lvm` (discard, IO thread, SSD emulation), VirtIO NIC on `vmbr0` tag 20, Proxmox firewall off | Administrator-observed (Confirm tab and Hardware page reviewed by the agent) |
+| Installer network | Interface `enp6s18` (the q35 machine type produces this name rather than `ens18`). Static `10.10.20.20/24`, gateway and DNS `10.10.20.1`. DHCP autoconfiguration failed as expected (no DHCP in INFRA). | Administrator-observed |
+| Ping from the laptop (MGMT) to `10.10.20.20` during installation | 3 of 3 replies. Confirms VLAN 20 end to end: MELCHIOR, switch trunk, VLAN-aware `vmbr0`, VM | Agent-verified (WSL) |
+| Installer mirror test (`us.archive.ubuntu.com`) | Passed. First traffic through rules F1a (DNS to `10.10.20.1`) and F2b (INFRA to Internet) | Administrator-observed |
+| Storage | LVM on the whole disk. Ubuntu's default sized `ubuntu-lv` at 23.996 GB; it was extended to the full 47.996 GB volume group. `/boot` 2 GB. | Administrator-observed |
+| Installer security-update step | Stalled for about 20 minutes with no network traffic while MELCHIOR was frozen; resumed and completed after MELCHIOR was restarted | Administrator-observed (Proxmox VM graphs) |
+| First login | Root file system 46.94 GB; address `10.10.20.20`. The interactive administrator account name was mistyped during installation and kept; its credentials are stored outside the repository. | Administrator-observed |
+| `apt full-upgrade` | Completed; no reboot required | Administrator-observed |
+| Proxmox snapshot `pre-wazuh` of VM 201 | Taken before stage W2 | Administrator-observed |
+
+### W2: Wazuh All-in-One
+
+| Step | Result | Source |
+| --- | --- | --- |
+| Installation | Official assistant, `wazuh-install.sh -a` from `packages.wazuh.com/4.14/`, run over SSH from the laptop. Finished without errors ("Installation finished"). | Administrator-observed |
+| Dashboard | `https://10.10.20.20` responds (HTTP 302 to the login page); administrator login works | Agent-verified (HTTPS check from WSL); administrator-observed (login) |
+| Initial alerts | The Wazuh server reports alerts about itself immediately after installation | Administrator-observed |
+
+**Credential handling incident.** The generated `admin` password was printed
+in the installer summary and appeared in a screenshot shared with the agent.
+The password was rotated with `wazuh-passwords-tool.sh`, but the replacement
+was typed on the command line and appeared in a second screenshot. It was
+rotated again by reading the password into a shell variable with `read -rs`,
+so it was never displayed, and the shell history was cleared. Afterwards:
+
+- `filebeat test output` reported `talk to server... OK` (TLS 1.2, certificate
+  verification enabled), so alert forwarding works with the new credentials
+  (administrator-observed).
+- Dashboard login with the new password works, and both earlier passwords
+  are invalid (administrator-observed).
+- The two screenshots were deleted from the agent's local session storage
+  (agent-verified). Copies remain in the local conversation transcript; they
+  contain only invalid passwords.
+
+Lesson: commands and summaries that print secrets need a deliberate
+procedure, such as reading the secret into a variable and keeping it out of
+screenshots and shell history.
+
+### W3: Wazuh Agent on BALTHASAR
+
+| Step | Result | Source |
+| --- | --- | --- |
+| Commands | Generated by the dashboard's "Deploy new agent" wizard (Linux DEB amd64, server `10.10.20.20`, name `balthasar`, group `default`); `sudo` removed for the Proxmox root shell. The agent `.deb` (4.14.11) was downloaded directly from `packages.wazuh.com`; **no Wazuh repository was added to the Proxmox host**, so the agent is never upgraded automatically. | Administrator-observed |
+| First `dpkg -i` | Failed: dependency `lsb-release` was not installed, leaving the agent unconfigured and the service unable to start | Administrator-observed |
+| Fix | `lsb-release` 12.1-1 installed from the Debian trixie repository with the `WAZUH_*` variables set, which completed the agent setup. `dpkg` status `ii wazuh-agent 4.14.11-1`; `ossec.conf` server address `10.10.20.20`. | Administrator-observed |
+| Service | `systemctl is-active wazuh-agent` reports `active` | Administrator-observed |
+| Dashboard | Endpoints: 1 agent, `balthasar`, Active, OS debian, group default | Administrator-observed |
+| Configuration assessment | An SCA summary alert for `balthasar` appeared shortly after enrolment | Administrator-observed |
+
+Network path: BALTHASAR (MGMT) to `10.10.20.20` on TCP 1514/1515 is permitted
+by the existing LAN pass rule; no firewall change was required.
+
 ## Demonstration Scenarios and Acceptance Checks
 
 | # | Objective | Scenario | Pass criteria |
@@ -158,6 +223,13 @@ This keeps PENTEST fully isolated while still making its activity visible.
 
 Results are recorded only after they are reproduced, and each is marked
 administrator-observed or agent-verified.
+
+### Scenario Results
+
+| # | Date | Procedure | Observed result | Source | Outcome |
+| --- | --- | --- | --- | --- | --- |
+| S1 | 2026-12-04 | From WSL on the laptop (`10.10.10.160`, MGMT), eight SSH connection attempts to BALTHASAR as the nonexistent user `demo-attacker`, 12:45:05–12:45:13 UTC (04:45 Pacific). Each was refused (`Permission denied`). | Wazuh Threat Hunting, filter `agent.name:balthasar`: rule **5710** "sshd: Attempt to login using a non-existent user" (level 5) for each attempt, then rule **5712** "sshd: brute force trying to get access to the system" (level 10) at 04:45:11 | Agent-verified (attempts); administrator-observed (alerts) | **Pass** |
+| S2–S6 | — | Not yet performed | — | — | Pending |
 
 ## Order of Work and Approvals
 
@@ -206,6 +278,17 @@ emulated hardware, which it supports:
 
 - Whether OPNsense firewall logs are decoded by Wazuh without custom
   decoders.
+- The Wazuh agent on BALTHASAR is installed from a downloaded package and
+  must be updated manually. Its version must not exceed the Wazuh server's.
+- `lsb-release` was added to BALTHASAR as an agent dependency.
+- The `wazuh` VM advertises an upgrade to Ubuntu 26.04 LTS. It must not be
+  upgraded until Wazuh lists 26.04 as supported.
+- Detach the Ubuntu ISO from VM 201 (CD/DVD drive: no media).
+- The QEMU guest agent installation in VM 201 was not confirmed.
+- Review the initial SCA results for BALTHASAR.
+- Rule F2a (INFRA blocked from RFC1918 destinations) is still to be tested
+  (scenario S6). Rules F1a and F2b are shown to work by the installer mirror
+  test, `apt`, and the Wazuh installation.
 - Memory pressure with all three VMs running; possible Wazuh reduction to
   6 GB.
 - F3 and the INFRA rules are IPv4 only. The existing "Default allow LAN IPv6
