@@ -123,6 +123,21 @@ Not checked (requires root): SMART health after the power loss, thin pool
 data and metadata usage (`lvs`), Proxmox storage status (`pvesm status`), and
 errors logged during the previous boot (`journalctl -b -1 -p err`).
 
+### Package Update and Reboot (2026-12-03)
+
+Approved by the administrator after the repository change (see
+[Not Recorded / Pending](#not-recorded--pending)).
+
+| Step | Result | State |
+| --- | --- | --- |
+| Refresh (`apt update` from the web interface) | Task OK. 25 updates were listed: 7 Debian (including OpenSSL 3.5.9 → 3.5.10 and the `passwd`/`login.defs`/`uidmap` group) and 18 Proxmox (including kernel 7.0.14-30 → 7.0.14-32, `pve-firmware`, and `pve-cluster`/`libpve-*` 9.1.17 → 9.1.18) | Administrator-observed |
+| Upgrade (web interface Upgrade, `apt-get dist-upgrade`) | Completed with "Your System is up-to-date". The initramfs was generated for `7.0.14-32-pve`. "No /etc/kernel/proxmox-boot-uuids found, skipping ESP sync" (expected for a GRUB-booted ext4 install). No configuration-file prompts | Administrator-observed |
+| Pre-reboot check | `dpkg --audit` clean; `/boot` contains `vmlinuz-7.0.14-30-pve` and `vmlinuz-7.0.14-32-pve`; 0 failed units | Agent-verified |
+| Reboot (web interface) | Returned to the console login screen; the monitor was attached at BALTHASAR | Administrator-observed |
+| Post-reboot check | Running kernel `7.0.14-32-pve`; `pve-manager/9.3.1`; system state `running`; no failed units; `pveproxy`, `pvedaemon`, `pve-cluster`, `pvestatd` active; `NTPSynchronized=yes`; `ping 1.1.1.1` succeeded; web interface HTTP 200 from WSL | Agent-verified |
+
+The previous kernel (`7.0.14-30-pve`) remains installed as a boot fallback.
+
 ## Planned Configuration
 
 Approved (Planned) storage design from `CLAUDE.md`:
