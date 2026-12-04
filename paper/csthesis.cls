@@ -107,8 +107,8 @@
 \RequirePackage{xkeyval}
 \RequirePackage[dvipsnames]{xcolor}
 \RequirePackage[T1]{fontenc} % font types and character verification
-\RequirePackage[UKenglish]{babel}
-\RequirePackage[UKenglish]{isodate}
+\RequirePackage[american]{babel}
+\RequirePackage[american]{isodate}
 \RequirePackage[utf8]{inputenc}
 \RequirePackage{xparse}
 \RequirePackage{graphicx}
