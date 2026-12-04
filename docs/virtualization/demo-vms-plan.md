@@ -6,10 +6,12 @@ on BALTHASAR.
 
 ## Document Status
 
-**State: Planned.** Design decisions accepted by the administrator
-(2026-12-03). No VMs, firewall rules, or software installations described here
-have been performed. Each change
-requires explicit administrator approval before it is made.
+**State: Stage F applied (2026-12-04); remaining stages planned.** Design
+decisions accepted by the administrator (2026-12-03). The MELCHIOR firewall
+rules (stage F) have been applied and tested; see
+[Stage F Results](#stage-f-results-2026-12-04). No VMs or software
+installations described here have been performed. Each change requires
+explicit administrator approval before it is made.
 
 Related records:
 
@@ -28,7 +30,7 @@ Related records:
 | SG2210P port 3: untagged 10, tagged 20 and 66 | Verified live (#15) |
 | MELCHIOR interfaces INFRA `10.10.20.1/24` and PENTEST `10.10.66.1/24` | Verified live (#15) |
 | Internet uplink (double NAT); only MGMT has pass rules | Verified live (#15) |
-| MELCHIOR configuration backup taken before firewall changes | Required before stage F |
+| MELCHIOR configuration backup taken before firewall changes | Done 2026-12-04, stored outside the repository (administrator-observed) |
 
 ## Virtual Machines
 
@@ -67,24 +69,35 @@ time, and image checksums are verified before use.
 | `kali` | Official Kali installer ISO from `kali.org` | The installer ISO includes the default tool set, so no Internet access is needed from PENTEST |
 | `target` | Metasploitable 2 (Rapid7), an intentionally vulnerable Linux image distributed as a VMware disk | Imported with `qm importdisk`. Never connected outside PENTEST. See [Metasploitable 2 VM Settings](#metasploitable-2-vm-settings). |
 
-## Firewall Rules (MELCHIOR, Proposed)
+## Firewall Rules (MELCHIOR, Applied 2026-12-04)
 
 Rules follow the default-deny matrix in `ip-vlan-plan.md`. Inter-VLAN
-traffic not listed remains blocked by OPNsense's default deny.
+traffic not listed remains blocked by OPNsense's default deny. All rules are
+IPv4, have the Quick option set, and are identified in OPNsense by a
+description beginning with the rule number (for example
+`F3: Block MGMT to PENTEST`).
 
-**Alias (proposed):** `RFC1918` = `10.0.0.0/8`, `172.16.0.0/12`,
-`192.168.0.0/16`. The alias also covers the ISP gateway LAN
+**Alias (applied):** `RFC1918` (type Network) = `10.0.0.0/8`,
+`172.16.0.0/12`, `192.168.0.0/16`. The alias also covers the ISP gateway LAN
 (`192.168.1.0/24`), so INFRA cannot reach household devices.
 
-| # | Interface | Action | Source | Destination | Port | Purpose |
-| --- | --- | --- | --- | --- | --- | --- |
-| F1 | INFRA | Pass | INFRA net | INFRA address (`10.10.20.1`) | TCP/UDP 53, UDP 123 | DNS and NTP from MELCHIOR (`ip-vlan-plan.md`: non-MGMT VLANs may reach MELCHIOR for DHCP, DNS, NTP) |
-| F2a | INFRA | Block | INFRA net | `RFC1918` | any | INFRA cannot initiate connections to other VLANs or the household LAN |
-| F2b | INFRA | Pass | INFRA net | any | any | INFRA Internet access (package installation and updates) |
-| — | PENTEST | (no pass rules) | — | — | — | PENTEST remains fully blocked by default deny. Kali and the target share the VLAN and talk directly through the bridge without passing MELCHIOR. |
-| F3 | LAN (MGMT) | Block | LAN net | PENTEST net | any | Aligns the current broad MGMT allow rule with the plan ("MGMT → PENTEST: Deny, use Proxmox console"). Placed above the existing LAN pass rules. |
+| # | Interface | Action | Protocol | Source | Destination | Port | Log | Purpose |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F1a | INFRA | Pass | TCP/UDP | INFRA net | INFRA address (`10.10.20.1`) | 53 (DNS) | No | DNS from MELCHIOR (`ip-vlan-plan.md`: non-MGMT VLANs may reach MELCHIOR for DHCP, DNS, NTP) |
+| F1b | INFRA | Pass | UDP | INFRA net | INFRA address (`10.10.20.1`) | 123 (NTP) | No | NTP from MELCHIOR |
+| F2a | INFRA | Block | any | INFRA net | `RFC1918` | any | Yes | INFRA cannot initiate connections to other VLANs or the household LAN |
+| F2b | INFRA | Pass | any | INFRA net | any | any | No | INFRA Internet access (package installation and updates) |
+| — | PENTEST | (no pass rules) | — | — | — | — | — | PENTEST remains fully blocked by default deny. Kali and the target share the VLAN and talk directly through the bridge without passing MELCHIOR. |
+| F3 | LAN (MGMT) | Block | any | LAN net | PENTEST net | any | Yes | Aligns the broad MGMT allow rule with the plan ("MGMT → PENTEST: Deny, use Proxmox console") |
 
-Order on the INFRA interface: F1, then F2a, then F2b (first match wins).
+F1 was planned as one rule and was implemented as two (F1a and F1b), because
+the DNS and NTP entries need different protocols.
+
+Rule order as applied (first match wins):
+
+- **INFRA:** F1a, F1b, F2a, F2b.
+- **LAN:** F3, then the existing "Default allow LAN to any" (IPv4) and
+  "Default allow LAN IPv6 to any" rules.
 
 **Not needed:**
 
@@ -93,6 +106,24 @@ Order on the INFRA interface: F1, then F2a, then F2b (first match wins).
   by state tracking.
 - **MELCHIOR → Wazuh syslog** (UDP 514): traffic originating from the
   firewall itself is permitted by OPNsense's default outbound policy.
+
+### Stage F Results (2026-12-04)
+
+| Check | Result | Source |
+| --- | --- | --- |
+| MELCHIOR configuration backup taken before changes | Done; stored outside the repository | Administrator-observed |
+| `RFC1918` alias created with the three networks and applied | Done | Administrator-observed (screenshots reviewed by the agent) |
+| INFRA rules F1a, F1b, F2a, F2b saved in that order and applied | Done | Administrator-observed (screenshots reviewed by the agent) |
+| LAN rule F3 saved, moved above both LAN pass rules, and applied | Done | Administrator-observed (screenshot reviewed by the agent) |
+| Ping from the laptop (MGMT) to `10.10.66.1` before F3 | 3 of 3 replies | Agent-verified (WSL) |
+| Ping from the laptop (MGMT) to `10.10.66.1` after F3 | 0 of 3 replies | Agent-verified (WSL) |
+| OPNsense live log after the ping | Three `LAN In ICMP` block entries from the laptop to `10.10.66.1`, labelled `F3: Block MGMT to PENTEST` | Administrator-observed |
+| MGMT access after F3: ping MELCHIOR `10.10.10.1` and BALTHASAR `10.10.10.11`; BALTHASAR web interface (TCP 8006) | All succeed (web interface HTTP 200) | Agent-verified (WSL) |
+| Internet from MGMT after F3: ping `1.1.1.1`; DNS lookup of `github.com` | Both succeed | Agent-verified (WSL) |
+
+The INFRA rules (F1a–F2b) have not yet been tested with traffic because no
+host exists in INFRA. They are tested once the `wazuh` VM is running
+(package installation in stage W2 and scenario S6).
 
 ## Monitoring Design and the PENTEST Constraint
 
@@ -177,6 +208,10 @@ emulated hardware, which it supports:
   decoders.
 - Memory pressure with all three VMs running; possible Wazuh reduction to
   6 GB.
+- F3 and the INFRA rules are IPv4 only. The existing "Default allow LAN IPv6
+  to any" rule is unchanged. PENTEST and INFRA have no IPv6 addresses
+  configured, so this has no current effect, but IPv6 handling should be
+  reviewed before IPv6 is enabled on any internal VLAN.
 - Moving from the broad MGMT allow rule to the least-privilege MGMT model in
   `ip-vlan-plan.md` (outside the scope of this issue).
 - An Ansible read-only health check for the Automation objective (separate
