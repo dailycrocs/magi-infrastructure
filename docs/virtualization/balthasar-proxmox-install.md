@@ -169,9 +169,14 @@ These are observations and recommendations. None of them has been acted on.
    and Ethernet (MGMT) has the lower interface metric (25 versus 30). With
    MAGI disconnected from the ISP uplink, Windows nevertheless sent new
    Internet connections through Wi-Fi (step 6). The reason was not
-   determined, and the behavior may change once MAGI has an uplink. See
+   determined. After MAGI's uplink was connected (Issue #15), Windows
+   switched new Internet connections to Ethernet through `10.10.10.1`
+   (step 6a), consistent with the lower metric. Wi-Fi remains available as a
+   fallback. See
    [Administrator Workstation Connectivity](#administrator-workstation-connectivity).
-5. **Clock not synchronized.** Expected without Internet access, but the
+5. **Clock not synchronized.** (Resolved by the uplink: after Issue #15
+   stage 5, `timedatectl` reports `NTPSynchronized=yes`.) Expected without
+   Internet access, but the
    BIOS/RTC (CMOS battery) warning from the hardware inventory has not been
    rechecked. Both should be confirmed once the uplink exists.
 
@@ -245,6 +250,7 @@ proposed separately before it is made.
 | 5b | `curl -k -s -o /dev/null -w '%{http_code}\n' --max-time 10 https://10.10.10.11:8006/` from WSL returned HTTP `200`. The Proxmox web service answers from WSL. Certificate validation was skipped (`-k`, self-signed certificate); no login was attempted. | Agent-verified (read-only, approved) | 2026-12-03 |
 | 5c | `ssh-keyscan -T 10 -t ed25519 10.10.10.11 \| ssh-keygen -lf -` from WSL returned a 256-bit ED25519 host key fingerprint. The SSH service answers from WSL. No login was attempted and `known_hosts` was not modified. The fingerprint is not recorded here. The administrator compared it with the fingerprint shown in the Proxmox shell and confirmed that they match. | Agent-verified (read-only, approved); match administrator-confirmed | 2026-12-03 |
 | 6 | With Ethernet connected to SG2210P port 5 and MAGI disconnected from the ISP uplink: `Find-NetRoute -RemoteIPAddress 8.8.8.8` selected Wi-Fi (source `192.168.1.249`, next hop `192.168.1.254`, interface metric 30). `Test-NetConnection github.com -Port 443` used Wi-Fi (source `192.168.1.249`) and succeeded. New Internet connections use Wi-Fi while management traffic to `10.10.10.0/24` uses Ethernet. Why Windows selected Wi-Fi despite the lower Ethernet interface metric was not determined. | Administrator-observed | 2026-12-03 |
+| 6a | Recheck after the ISP gateway was connected to SG2210P port 2 (Issue #15): `Find-NetRoute -RemoteIPAddress 140.82.112.3` (a GitHub address) selected Ethernet with next hop `10.10.10.1`. New Internet connections from the laptop now pass through MELCHIOR (MGMT is permitted outbound). Brief GitHub connection failures from WSL occurred around the switchover and did not recur. | Administrator-observed (route); agent-observed (GitHub failures) | 2026-12-03 |
 
 ## Baseline Verification Procedure
 
