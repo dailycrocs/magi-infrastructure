@@ -45,8 +45,9 @@ OPNsense has been selected as the firewall platform. See the
 [firewall platform decision](../network/firewall-platform.md) and the
 [installation record](../network/melchior-opnsense-install.md).
 
-Configuration performed after the installation, including work under
-Issue #15, may not yet be reflected in the repository.
+The VLAN interfaces, WAN, and outbound NAT configured under Issue #15 are
+recorded in the [router-on-a-stick record](../network/router-on-a-stick.md).
+Firewall rules, DNS, and DHCP details are not yet fully documented.
 
 ---
 
@@ -209,7 +210,7 @@ through Ethernet and support future NVMe storage.
 
 ## TP-Link Omada SG2210P
 
-**Status:** Acquired
+**Status:** Operational; VLANs configured and managed at `10.10.10.2` (Issue #15)
 
 | Component | Information |
 | --- | --- |
@@ -219,7 +220,13 @@ through Ethernet and support future NVMe storage.
 | Type | 10-Port Gigabit PoE+ Managed Switch |
 | Managed | Yes |
 | PoE | PoE+ |
-| Preliminary Role | Central managed network switch for MAGI |
+| Hardware Version | 5.30 |
+| Firmware Version | 5.30.0 Build 20251203 Rel.69581 |
+| Management Mode | Standalone (no Omada controller) |
+| Management Access | Web interface at `10.10.10.2` (MGMT VLAN); break-glass at `192.168.0.1` on port 8 (VLAN 1) |
+| Console Port | None |
+| Known Limitations / Issues | No console port, so recovery depends on in-band access; clock not set (SNTP disabled) |
+| Role | Central managed network switch for MAGI |
 
 The SG2210P will serve as the central physical network connection point for
 MAGI.
@@ -228,8 +235,8 @@ The switch will support VLAN-based segmentation, trunking, port-based VLAN
 assignment, network monitoring, and PoE+ power for compatible devices such as
 ADAM and LILITH.
 
-Detailed VLAN and port configuration will be defined as part of the MAGI
-network design.
+The live VLAN, port, and management configuration is recorded in the
+[router-on-a-stick record](../network/router-on-a-stick.md).
 
 ---
 
