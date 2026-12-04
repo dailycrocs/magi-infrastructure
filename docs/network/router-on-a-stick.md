@@ -55,7 +55,7 @@ repository.
 
 | Item | Observation | State |
 | --- | --- | --- |
-| OPNsense version | 26.7-amd64 | Administrator-observed, 2026-12-03 |
+| OPNsense version | 26.7-amd64. Updated to **26.7.10p2** on 2026-12-04; see [NIC Stability Incident](#nic-stability-incident-and-driver-change-2026-12-04) | Administrator-observed, 2026-12-03 and 2026-12-04 |
 | MGMT interface address | `10.10.10.1` answers ping and serves the web interface to MGMT | Agent-verified (ping from WSL and BALTHASAR), 2026-12-03 |
 | DHCP on MGMT | Dnsmasq serves MGMT; its lease list contains only the administrator laptop (`10.10.10.160`). Kea has no leases. The plan allows either no DHCP on MGMT or a recovery pool at `.200–.209`; the live range was not recorded. | Administrator-observed, 2026-12-03 |
 | ARP table | Entries for MELCHIOR, BALTHASAR, the laptop, and VLAN gateway addresses (which VLANs not recorded); no entry for the switch | Administrator-observed, 2026-12-03 |
@@ -128,6 +128,75 @@ as a rogue DHCP server on the ISP gateway LAN.
 design. Stage 4 (MELCHIOR WAN configuration) requires no change. The remaining
 step to Internet access is stage 5 (connect the ISP gateway to switch port 2),
 pending the interface address check and approval.
+
+Firewall rules for INFRA and an MGMT-to-PENTEST block were added on
+2026-12-04 under Issue #22 (`docs/virtualization/demo-vms-plan.md`).
+
+### NIC Stability Incident and Driver Change (2026-12-04)
+
+**Summary:** MELCHIOR's only network interface, a Realtek controller using
+FreeBSD's built-in `re(4)` driver, repeatedly stopped responding under load
+(`re0: watchdog timeout`), and on 2026-12-04 MELCHIOR froze completely.
+OPNsense was updated to 26.7.10p2 and Realtek's vendor driver was installed
+with the `os-realtek-re` plugin. No watchdog timeouts were logged afterwards
+during the following heavy transfers.
+
+All times are Pacific (UTC−8), as shown in the OPNsense logs.
+
+**Symptoms before diagnosis:**
+
+- Intermittent failures of `git push`, `gh`, and DNS from the administrator
+  laptop on 2026-12-03 and 2026-12-04, and a generally slow connection.
+- During the Ubuntu installation of the `wazuh` VM (Issue #22), the
+  installer's update step stopped with no network traffic from about 02:37.
+
+**Freeze (about 03:00–03:15):**
+
+| Check | Result | Source |
+| --- | --- | --- |
+| Ping, web interface, and DNS of MELCHIOR (`10.10.10.1`) from the laptop | No response (100% loss; DNS and HTTPS timeouts) | Agent-verified (WSL) |
+| SG2210P (`10.10.10.2`) and BALTHASAR (`10.10.10.11`) from the laptop | Reachable, so the laptop link, switch, and VLAN 10 were working | Agent-verified (WSL) |
+| Laptop download speed | 1.7–6.7 kB/s with packet loss, as Windows fell back to its Wi-Fi route | Agent-verified (WSL) |
+| MELCHIOR console | No video signal, no response to the keyboard | Administrator-observed |
+| Switch port lights | Ports 1, 2, 3, and 5 lit. A link light does not show that the operating system is running. | Administrator-observed |
+
+MELCHIOR was power-cycled by holding the power button (administrator
+decision; the configuration is stored on ZFS) and booted normally at 03:15.
+Afterwards ping, DNS (4–279 ms), and downloads (about 70 MB/s) were normal
+(agent-verified).
+
+**Diagnosis:** System → Log Files → General contained 15 `re0: watchdog
+timeout` entries (administrator-observed). The first was on 2026-12-02 at
+00:09, followed by three on 2026-12-03 and eleven on 2026-12-04. Seven of
+these came between 02:23 and 02:37:44, about every two minutes, while the VM
+installation was downloading packages. The 02:37:44 entry was the last before
+the freeze. The boot log showed the stock driver: `RealTek 8168/8111
+B/C/CP/D/DP/E/F/G PCIe Gigabit Ethernet`.
+
+**Change R-RE1a (firmware update) and R-RE1 (vendor driver), approved by the
+administrator:**
+
+| Step | Result | Source |
+| --- | --- | --- |
+| Configuration backup (outside the repository) and ZFS snapshot `pre-realtek-re` | Taken | Administrator-observed |
+| Install `os-realtek-re` | Refused: "Installation out of date. The update to opnsense-26.7.10p2 is required." Nothing was installed. | Administrator-observed |
+| Firmware update | 104 packages, 336.4 MiB, including kernel, base, OpenSSL, OpenSSH, Unbound, and Suricata. Completed without a freeze; version 26.7.10p2 (updated 03:34:42); reboot at 03:35 | Administrator-observed |
+| After the update | MELCHIOR, the `wazuh` VM, and the Internet reachable; rule F3 still blocks MGMT to PENTEST | Agent-verified (WSL) |
+| Install `os-realtek-re` 1.0 (community plugin, tier 3, OPNsense repository) | Installed with its dependency `realtek-re-kmod` (version not recorded). The package's optional tuning settings were not applied. | Administrator-observed |
+| Reboot and driver check | Boot at 03:40:17. `re0` attaches as `Realtek PCIe GbE Family Controller`, the vendor driver's name | Administrator-observed |
+| After the reboot | All interfaces came up with their addresses; MELCHIOR, the VM, DNS, and the Internet reachable; F3 still blocks | Administrator-observed (boot log); agent-verified (WSL) |
+| Load check | No new `watchdog` entries between 03:40 and about 04:30, a period that included the VM's `apt full-upgrade`, the Wazuh installation (over 1 GB of downloads), and the agent download | Administrator-observed |
+
+**Rollback options (not needed):** boot the `pre-realtek-re` boot
+environment from the console, or run `pkg remove os-realtek-re
+realtek-re-kmod` from the console shell and reboot.
+
+**Assessment:** the vendor driver removed the timeouts under the same kind
+of load that previously produced one every few minutes. One hour of
+observation does not prove long-term stability, so the `watchdog` search is
+repeated before the demonstration. Realtek controllers are a known weak
+point on FreeBSD; an Intel network interface would be the durable fix, but
+MELCHIOR's Micro form factor offers no expansion slot for a standard card.
 
 ## SG2210P
 
@@ -553,3 +622,7 @@ break-glass and save-after-each-stage practice; update the inventory,
 - Whether any MELCHIOR interface still uses `192.168.1.1/24`, which would
   overlap the ISP gateway LAN (`192.168.1.0/24`) once the uplink is connected.
 - Reconciling the live MGMT DHCP range with the plan.
+- MELCHIOR NIC stability: repeat the `re0: watchdog timeout` log search
+  before the demonstration; record the installed `realtek-re-kmod` version.
+  OPNsense updates are no longer at the installed 26.7 baseline, and plugins
+  require the system to be current.
