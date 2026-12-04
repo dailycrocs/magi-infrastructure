@@ -114,6 +114,10 @@ Current documentation:
 
 - [BALTHASAR Proxmox VE Installation](docs/virtualization/balthasar-proxmox-install.md)
 
+### Security
+
+- [Automation Account Security Review](docs/security/automation-account-review.md)
+
 More technical documentation will be added as the project progresses.
 
 ## Safety
