@@ -186,15 +186,15 @@ These are observations and recommendations. None of them has been acted on.
 | --- | --- |
 | Agent SSH access from WSL | Done: key-based login as `magi-ansible` agent-verified (see [Agent-Verified Results](#agent-verified-results)) |
 | Dedicated automation credentials | Done: security review approved and interim model implemented (see [`automation-account-review.md`](../security/automation-account-review.md)). Moving to `sudo` with a password is deferred until the uplink exists. |
-| Internet and package repository access | Pending the MAGI uplink (Phase C) |
-| DNS resolution | Configured resolver is `10.10.10.1`; resolution through MELCHIOR not tested. External resolution depends on the uplink. |
-| Time synchronization | Pending the uplink |
+| Internet and package repository access | Done 2026-12-03 after the Issue #15 uplink: `ping 1.1.1.1` and HTTPS to `deb.debian.org` succeeded (agent-verified) |
+| DNS resolution | Done 2026-12-03: `deb.debian.org` resolved through `10.10.10.1` (agent-verified) |
+| Time synchronization | Done 2026-12-03: `NTPSynchronized=yes` (agent-verified) |
 | BIOS/RTC (CMOS battery) | Not rechecked since the inventory flagged it |
 | NVMe reconfiguration | Pending a destructive-operation approval and procedure |
 | Thin pool and volume group sizes | Not recorded |
 | `vmbr0` VLAN awareness | Not recorded |
-| Package repositories configured | Enterprise versus no-subscription repository not recorded |
-| Automatic upgrade status | Not recorded |
+| Package repositories configured | Recorded 2026-12-03 (agent-verified, read-only): installer defaults. `pve-enterprise.sources` (Proxmox VE enterprise, `trixie`) and `ceph.sources` (Ceph Tentacle enterprise) are enabled; `debian.sources` lists Debian `trixie`, `trixie-updates`, and `trixie-security` (main, contrib, non-free-firmware). No `pve-no-subscription` repository is configured, and there is no `/etc/apt/sources.list`. Without a subscription, the enterprise repositories will fail with an authentication error on `apt update`. **Changed 2026-12-03 (administrator, approved):** in the Proxmox web interface (Updates → Repositories), the PVE and Ceph enterprise repositories were disabled and the `pve-no-subscription` repository was added (`proxmox.sources`, `http://download.proxmox.com/debian/pve`). The status shows "You get updates for Proxmox VE" with the expected non-production warning (administrator-observed). The files show `Enabled: false` on both enterprise sources (agent-verified). No `apt update` or upgrade has been run. |
+| Automatic upgrade status | Agent-verified 2026-12-03: the `unattended-upgrades` package is not installed and no `APT::Periodic` settings exist in `/etc/apt/apt.conf.d/`. The Debian `apt-daily.timer` and `apt-daily-upgrade.timer` units are enabled, but without those settings they do not download or install upgrades. No automatic upgrades are configured. Proxmox's own daily update-check service (which refreshes package lists but does not install packages) was not checked. |
 | SG2210P live port and VLAN configuration | Administrator-reported from the Issue #15 work: port 3, untagged/PVID 10, tagged 20 and 66 (matches the plan). Live configuration not checked (Phase C). |
 | Configuration backup | Not recorded |
 
@@ -274,15 +274,15 @@ agents do not log in to BALTHASAR.
 | Hostname | `hostname -f` | Confirm the FQDN | Administrator-observed |
 | Addresses and bridge | `ip -br addr` and `ip -br link` | Confirm `nic0`, `vmbr0`, and the address | Administrator-observed |
 | Routes | `ip route` | Confirm the default gateway | Administrator-observed |
-| DNS | `cat /etc/resolv.conf` and `getent hosts deb.debian.org` | Confirm the resolver and that resolution works | Resolver observed; resolution pending the uplink |
-| Internet and repository | `curl -sI https://deb.debian.org/debian/ \| head -1` | Confirm outbound HTTPS works. `apt update` is avoided because it changes local package lists. | Pending the uplink |
+| DNS | `cat /etc/resolv.conf` and `getent hosts deb.debian.org` | Confirm the resolver and that resolution works | Agent-verified 2026-12-03 after the uplink |
+| Internet and repository | `curl -sI https://deb.debian.org/debian/ \| head -1` | Confirm outbound HTTPS works. `apt update` is avoided because it changes local package lists. | Agent-verified 2026-12-03 (`HTTP/2 200`) |
 | Disks | `lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS` | Confirm the disk layout without printing serial numbers | Drives observed; sizes not recorded |
 | LVM | `pvs`, `vgs`, `lvs` | Record the `pve` volume group, the `data` thin pool, and the old NVMe volume group | Presence observed; sizes not recorded |
 | Proxmox storage | `pvesm status` | Confirm the storage definitions Proxmox uses | SATA LVM-thin observed active |
 | Bridge VLAN awareness | `grep -A6 'iface vmbr0' /etc/network/interfaces` | Check for `bridge-vlan-aware yes` | Pending |
-| Repositories | `ls /etc/apt/sources.list.d/` | Identify the configured repositories | Pending |
-| Automatic upgrades | `systemctl is-enabled unattended-upgrades apt-daily-upgrade.timer` | Confirm automatic upgrades are not enabled. "Not found" or "disabled" is the expected result. | Pending |
-| Clock | `timedatectl` | Confirm the time, time zone, and NTP synchronization | Time zone observed; not synchronized |
+| Repositories | `ls /etc/apt/sources.list.d/` | Identify the configured repositories | Agent-verified 2026-12-03 (see Not Recorded / Pending) |
+| Automatic upgrades | `systemctl is-enabled unattended-upgrades apt-daily-upgrade.timer` | Confirm automatic upgrades are not enabled. "Not found" or "disabled" is the expected result. | Agent-verified 2026-12-03 (see Not Recorded / Pending) |
+| Clock | `timedatectl` | Confirm the time, time zone, and NTP synchronization | Agent-verified 2026-12-03: `NTP=yes`, `NTPSynchronized=yes` |
 | RTC/CMOS | Dell BIOS setup (F2): check the date and time and any warnings | Record the CMOS battery status | Pending |
 
 Commands that print MAC addresses or serial numbers are avoided. Do not
