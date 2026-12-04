@@ -99,6 +99,7 @@ attempted. Details are in the workstation connectivity results (steps 4–5c).
 | Reachability | 4/4 replies, 0% loss, about 2 ms average | 2026-12-03 | `ping -c 4 10.10.10.11` |
 | Web interface | HTTP 200 on `https://10.10.10.11:8006/` (no login) | 2026-12-03 | `curl -k` status-code request |
 | SSH service and host key | SSH answers; ED25519 fingerprint matches the one shown in the Proxmox shell (comparison administrator-confirmed) | 2026-12-03 | `ssh-keyscan` and `ssh-keygen -lf` |
+| Key-based SSH as `magi-ansible` | Login with the `magi_ed25519` key only (no password fallback, pinned host key) succeeded; account has no additional groups; FQDN `balthasar.magi.home.arpa`; kernel `7.0.14-30-pve` | 2026-12-03 | Read-only `ssh ... 'id; hostname -f; uname -r'`; see [`automation-account-review.md`](../security/automation-account-review.md) |
 
 ## Planned Configuration
 
@@ -156,8 +157,8 @@ These are observations and recommendations. None of them has been acted on.
 
 | Item | Notes |
 | --- | --- |
-| Agent SSH access from WSL | Pending. Requires the dedicated `magi_ed25519` key and automation account, after the privilege security review. |
-| Dedicated automation credentials | Pending security review; not created |
+| Agent SSH access from WSL | Done: key-based login as `magi-ansible` agent-verified (see [Agent-Verified Results](#agent-verified-results)) |
+| Dedicated automation credentials | Done: security review approved and interim model implemented (see [`automation-account-review.md`](../security/automation-account-review.md)). Moving to `sudo` with a password is deferred until the uplink exists. |
 | Internet and package repository access | Pending the MAGI uplink (Phase C) |
 | DNS resolution | Configured resolver is `10.10.10.1`; resolution through MELCHIOR not tested. External resolution depends on the uplink. |
 | Time synchronization | Pending the uplink |
@@ -280,8 +281,5 @@ paste them into the repository.
 - **NVMe:** the planned VM storage requires wiping the old `pve-OLD-907B2336`
   volume group. That requires a destructive-operation approval and a separate
   procedure.
-- **Automation account:** the security review of its privileges, including
-  sudo, must be completed before the account and `magi_ed25519` key are
-  created.
 - **Root SSH password authentication:** to be restricted only after key-based
   access is working and approved.
