@@ -59,12 +59,75 @@ repository.
 | MGMT interface address | `10.10.10.1` answers ping and serves the web interface to MGMT | Agent-verified (ping from WSL and BALTHASAR), 2026-12-03 |
 | DHCP on MGMT | Dnsmasq serves MGMT; its lease list contains only the administrator laptop (`10.10.10.160`). Kea has no leases. The plan allows either no DHCP on MGMT or a recovery pool at `.200–.209`; the live range was not recorded. | Administrator-observed, 2026-12-03 |
 | ARP table | Entries for MELCHIOR, BALTHASAR, the laptop, and VLAN gateway addresses (which VLANs not recorded); no entry for the switch | Administrator-observed, 2026-12-03 |
-| WAN / Internet | No Internet path. BALTHASAR's ping to `8.8.8.8` is answered with "Destination Host Unreachable" by `10.10.10.1`; SG2210P port 2 (planned ISP uplink) is empty | Administrator-observed, 2026-12-03 |
-| Interface assignments, VLAN interfaces, gateways, outbound NAT, firewall rules, DNS resolver | Not recorded | — |
+| WAN / Internet | No Internet path. BALTHASAR's ping to `8.8.8.8` is answered with "Destination Host Unreachable" by `10.10.10.1`; SG2210P port 2 (planned ISP uplink) is empty. **Superseded later on 2026-12-03 by stage 5:** WAN connected, Internet reachable from MGMT | Administrator-observed, 2026-12-03 |
+| Gateways, interface addresses (other than LAN), firewall rules, DNS resolver | Not recorded | — |
 
 The repository's last record of MELCHIOR (end of Issue #14) shows only the
 default LAN at `192.168.1.1/24` on `re0`. The live configuration has moved on
-since then and is not yet documented.
+since then.
+
+### Interface Assignments and VLAN Devices (C2, 2026-12-03)
+
+Administrator-observed in the OPNsense web interface (Interfaces →
+Assignments, Interfaces → Devices → VLAN). All VLAN devices have parent `re0`
+and priority Best Effort (0). The parent MAC address is intentionally not
+recorded.
+
+| Identifier | Description | Device | VLAN tag |
+| --- | --- | --- | --- |
+| lan | LAN | `re0_vlan10` | 10 |
+| opt1 | INFRA | `re0_vlan20` | 20 |
+| opt2 | CLIENTS | `re0_vlan30` | 30 |
+| opt3 | PENTEST | `re0_vlan66` | 66 |
+| wan | WAN | `re0_vlan100` | 100 |
+
+No interface is assigned to untagged `re0`, which matches the switch: untagged
+traffic on port 1 lands in PARKING (VLAN 999).
+
+**Outbound (Source) NAT:** mode "Automatic Source NAT rule generation".
+
+**WAN interface (Interfaces → [WAN]):**
+
+| Setting | Value |
+| --- | --- |
+| Enabled | Yes |
+| Device | `re0_vlan100` |
+| IPv4 Configuration Type | DHCP (Basic mode, no alias, no rejected lease sources) |
+| IPv6 Configuration Type | None |
+| Block private networks | Off (required for double NAT, because the ISP gateway LAN is private `192.168.1.0/24`) |
+| Block bogon networks | On |
+| MAC address, MTU, MSS | Default (empty) |
+
+**Interface addresses (Interfaces → Overview):**
+
+| Interface | Device | IPv4 |
+| --- | --- | --- |
+| LAN | `re0_vlan10` | `10.10.10.1/24` |
+| INFRA | `re0_vlan20` | `10.10.20.1/24` |
+| CLIENTS | `re0_vlan30` | `10.10.30.1/24` |
+| PENTEST | `re0_vlan66` | `10.10.66.1/24` |
+| WAN | `re0_vlan100` | None yet (DHCP; switch port 2 not connected) |
+
+No interface uses `192.168.1.0/24`, so there is no overlap with the ISP
+gateway LAN. The old default LAN address from Issue #14 is gone.
+
+**Firewall interface rules (Firewall → Rules):** two user rules, both on LAN:
+pass IPv4 and IPv6 from "LAN network" to any. INFRA, CLIENTS, PENTEST and WAN
+have no pass rules, so OPNsense's default deny applies to traffic entering
+them. Automatically generated rules were not expanded or recorded.
+
+Consequence: once the WAN is connected, only MGMT (VLAN 10, including
+BALTHASAR) can reach the Internet. INFRA, CLIENTS and PENTEST remain without
+Internet access until rules are added under the firewall policy work.
+
+**DHCP on VLAN 100:** in R2, the laptop on port 2 (untagged VLAN 100) received
+no DHCP offer, so MELCHIOR does not serve DHCP on the WAN VLAN and will not act
+as a rogue DHCP server on the ISP gateway LAN.
+
+**Assessment:** MELCHIOR's WAN is already configured for the double NAT
+design. Stage 4 (MELCHIOR WAN configuration) requires no change. The remaining
+step to Internet access is stage 5 (connect the ISP gateway to switch port 2),
+pending the interface address check and approval.
 
 ## SG2210P
 
@@ -439,6 +502,23 @@ Checks:
 - Recheck the laptop's Internet path (Issue #19, step 6).
 
 Rollback: unplug port 2. MAGI returns to its isolated state immediately.
+
+**Result (2026-12-03):**
+
+| Check | Result | State |
+| --- | --- | --- |
+| Approval | Administrator approved stage 5 and the read-only BALTHASAR checks | — |
+| Cable | ISP gateway LAN port connected to switch port 2; port 2 link light on | Administrator-observed |
+| MELCHIOR WAN | Interfaces → Overview: WAN (`re0_vlan100`, DHCP) `192.168.1.135/24`, gateway `192.168.1.254`, default route present. Stage 4 required no change | Administrator-observed |
+| BALTHASAR Internet (SSH as `magi-ansible`, read-only) | `ping 1.1.1.1`: 3/3 replies, about 5 ms | Agent-verified |
+| BALTHASAR DNS | `/etc/resolv.conf`: nameserver `10.10.10.1`, search `magi.home.arpa`; `getent hosts deb.debian.org` resolved (an IPv6 record was returned first) | Agent-verified |
+| BALTHASAR HTTPS | `curl -sI https://deb.debian.org/`: `HTTP/2 200` (over IPv4; MAGI has no IPv6 WAN) | Agent-verified |
+| BALTHASAR time | `timedatectl`: `NTP=yes`, `NTPSynchronized=yes`; UTC time correct | Agent-verified |
+| No MAGI DHCP on the ISP gateway LAN | Supported by R2 (no DHCP offer on port 2 before the uplink was connected); not re-tested from the household side | Inferred |
+| Laptop Internet path recheck (Issue #19, step 6) | Not re-run | — |
+
+**MAGI has Internet access through double NAT.** Only MGMT (VLAN 10) is
+permitted outbound by the current firewall rules.
 
 ### Stage 6 — Retire the Break-Glass Port
 
