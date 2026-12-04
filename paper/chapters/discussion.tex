@@ -1,2 +1,148 @@
-% The discussion will interpret the project results, limitations,
-% design decisions, and lessons learned.
+% MAGI Infrastructure - Discussion
+%
+% Draft 1 (2026-12-04): structure and factual content from the project
+% records. "% ADMIN:" marks places where the administrator's own reflections
+% should be added. "% UPDATE:" marks content that depends on results not yet
+% produced. "% CITE:" marks places that need a reviewed source.
+
+This chapter interprets the results against the four objectives, examines
+the problems encountered during implementation, and discusses the governance
+workflow, the main design trade-offs, and the limitations of the study.
+
+\section{Objectives Revisited}
+
+\paragraph{Isolation.} Segmentation was implemented on hardware with a single
+network interface per host, using one 802.1Q trunk and five VLANs. The
+default-deny policy and rule F3 were verified directly: MGMT lost access to
+PENTEST exactly when the rule was applied, and the firewall logged every
+blocked packet.
+% UPDATE: add the S3, S4, and S6 results.
+
+\paragraph{Monitoring.} A single all-in-one Wazuh VM was enough to collect
+and correlate events from the hypervisor. The brute-force scenario (S1) was
+detected within a second and escalated from individual events to a
+correlated, higher-severity alert, which is the core value of a SIEM over
+reading logs by hand.
+% UPDATE: add S2 and S5, and whether firewall logs were decoded natively.
+
+\paragraph{Governance.} Every connectivity-affecting change followed the
+five-part rule (verified state, backup, console, runbook, approval), and none
+needed a rollback. The process also handled failures: the firewall freeze
+and the credential exposure were both diagnosed, fixed, and documented with
+evidence rather than worked around.
+
+\paragraph{Automation.} Automation was deliberately the smallest objective.
+% UPDATE: discuss the health-check playbook and what further automation
+% would be safe.
+
+\section{Implementation Challenges}
+
+\subsection{Switch Management Lockout}
+
+The SG2210P's VLANs and port memberships had been configured before this
+phase, but its only management interface remained on VLAN~1, with no DHCP
+server, so it fell back to a default address. Once the administrator's port
+moved to VLAN~10, the switch became unreachable even though it was still
+forwarding traffic correctly. Because the switch has no console port, a
+factory reset seemed to be the only option, and it would have erased the
+working VLAN configuration. Instead, inspection showed that one port still
+belonged to VLAN~1. Management was recovered through that port, a second
+management interface was added on VLAN~10, and the VLAN~1 port was kept as a
+documented break-glass path. The lesson is that on devices without a
+console, the management path must be designed as carefully as the data path,
+and a recovery path should exist before it is needed.
+% ADMIN: describe how this felt and what you would do differently.
+
+\subsection{Firewall Freeze Caused by the Network Driver}
+
+The most consequential problem was not a configuration error. MELCHIOR's
+only network interface is a Realtek controller, and FreeBSD's built-in
+driver logged watchdog timeouts under load, first rarely and then every few
+minutes, until the firewall froze completely during the SIEM installation.
+Before the freeze, the symptoms looked unrelated: an apparently slow
+Internet connection, intermittent failures of Git operations, and a stalled
+software update. The cause was found only by testing each segment
+separately (the switch and the hypervisor still answered, the firewall did
+not) and then reading the firewall's system log after a power cycle.
+Replacing the driver with the vendor's driver removed the timeouts under the
+same kind of load (Table~\ref{tab:watchdog}).
+
+Two lessons follow. First, a router-on-a-stick design concentrates all
+traffic on one interface, so the quality of that interface and its driver
+becomes a single point of failure for the whole laboratory. Second, link
+lights and a responsive switch say nothing about whether the device behind
+them is working; only an end-to-end check does. An Intel network interface
+would be the durable fix, but the Micro form factor offers no standard
+expansion slot.
+% CITE: optional, OPNsense documentation or forum on Realtek drivers.
+
+\subsection{Credential Exposure}
+
+The Wazuh installer printed its generated administrator password, which then
+appeared in a screenshot shared with the AI agent; the first replacement
+password was typed on the command line and appeared in the next screenshot.
+Both were rotated, and the final rotation read the password into a shell
+variable without displaying it and cleared the shell history. The incident
+shows that a workflow based on screenshots and copied terminal output, which
+is natural when working with an AI assistant, needs an explicit procedure
+for secrets. It was not prevented by the rules in place, because they
+governed what the agent did with secrets, not what the administrator showed
+it.
+
+\subsection{Smaller Issues}
+
+Several defaults would have caused problems if they had not been checked.
+The Ubuntu installer allocated only half of the disk to the root volume. The
+default virtual CPU type hid processor features from the SIEM VM. The Wazuh
+agent package failed to configure on the hypervisor because of a missing
+dependency. A new Git branch was created tracking \texttt{main}, which could
+have let a routine push reach the main branch. Each was caught by reviewing
+the configuration before confirming a step, which supports the practice of
+reviewing every confirmation screen rather than accepting defaults.
+
+\section{Working with an AI Agent}
+
+The AI agent made the project's documentation and verification standard
+practical for one person. It drafted runbooks with rollback steps before each
+change, ran read-only checks that gave independent evidence, kept results
+labeled by source, and wrote the records that this paper draws on. It also
+caught several of the defaults listed above.
+
+The costs were real. Every live change waited for explicit approval, which
+slowed work, and the agent could not see physical devices, so it depended on
+the administrator's descriptions and screenshots, which is how the
+credential exposure happened. The agent also had to be prevented from
+treating its own suggestions as approved; the project's instruction files
+and the rule that approval is given per action were essential to this.
+Overall, the arrangement kept the administrator in control while greatly
+increasing the amount of work that was documented and verified.
+% ADMIN: add your own assessment of the AI-assisted workflow.
+
+\section{Design Trade-offs}
+
+\begin{itemize}
+  \item \textbf{Double NAT} avoided changes to the household ISP gateway but
+  makes future inbound services, such as a VPN, harder to provide.
+  \item \textbf{Broad MGMT access} was kept for the initial deployment; only
+  the PENTEST exception (F3) was added. The planned least-privilege MGMT
+  rules remain future work.
+  % CITE: S6 (zero trust contrast).
+  \item \textbf{Monitoring PENTEST from outside} preserved isolation, at the
+  cost of not seeing activity on the target itself.
+  \item \textbf{One host for everything}: the SIEM and the testing VMs share
+  BALTHASAR because CASPER lacks a power adapter, so a hypervisor compromise
+  would affect both, and memory limits how many VMs can run at once.
+  \item \textbf{IPv6} was left disabled on internal VLANs; the existing IPv6
+  allow rule on MGMT must be reviewed before IPv6 is enabled anywhere.
+\end{itemize}
+
+\section{Limitations}
+
+The evaluation covers a short period, a small number of scenarios, and one
+administrator's environment, so it shows that the controls work as
+designed, not how they would perform over months or under sustained attack.
+Many results are administrator-observed and rest on screenshots rather than
+exported logs. No performance measurements, such as event throughput or
+alert latency under load, were taken. The stability of the network driver
+fix was observed over hours, not weeks.
+% UPDATE: revise once all scenarios and the stability recheck are done.
