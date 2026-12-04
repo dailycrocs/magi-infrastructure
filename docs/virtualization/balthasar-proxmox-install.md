@@ -101,6 +101,28 @@ attempted. Details are in the workstation connectivity results (steps 4–5c).
 | SSH service and host key | SSH answers; ED25519 fingerprint matches the one shown in the Proxmox shell (comparison administrator-confirmed) | 2026-12-03 | `ssh-keyscan` and `ssh-keygen -lf` |
 | Key-based SSH as `magi-ansible` | Login with the `magi_ed25519` key only (no password fallback, pinned host key) succeeded; account has no additional groups; FQDN `balthasar.magi.home.arpa`; kernel `7.0.14-30-pve` | 2026-12-03 | Read-only `ssh ... 'id; hostname -f; uname -r'`; see [`automation-account-review.md`](../security/automation-account-review.md) |
 
+### Unplanned Power Loss (2026-12-03)
+
+BALTHASAR was accidentally powered off and powered back on
+(administrator-reported). Read-only checks were then run as `magi-ansible`
+over key-only SSH, with approval:
+
+| Check | Result |
+| --- | --- |
+| SSH access | Key-only login as `magi-ansible` succeeded; pinned host key accepted |
+| Boot | Booted 2026-12-03 10:13 PST; `last -x` records the previous boot as ending in `crash` (an unclean shutdown, consistent with the power loss) |
+| System state | `systemctl is-system-running`: `running`; no failed units |
+| Proxmox and core services | `pve-cluster`, `pvedaemon`, `pveproxy`, `pvestatd`, `pve-firewall`, `pvescheduler`, `sshd`, `chrony`, `lvm2-monitor` all active |
+| SATA layout | 232.9 GB disk: EFI 1 GB (`/boot/efi`), `pve` volume group with `swap` 8 GB, `root` 67.7 GB ext4 (`/`, 7% used), and thin pool `data` 136.5 GB |
+| NVMe layout | 238.5 GB disk: old `pve-OLD-907B2336` volume group with `swap`, `root` 69.4 GB, and thin pool `data` 141.2 GB; not mounted or in use |
+| Root file system errors | ext4 `errors_count` 0 |
+| Network | `vmbr0` up at `10.10.10.11/24`; default route via `10.10.10.1` |
+| Time | Local time plausible (PST); clock not synchronized; NTP service active |
+
+Not checked (requires root): SMART health after the power loss, thin pool
+data and metadata usage (`lvs`), Proxmox storage status (`pvesm status`), and
+errors logged during the previous boot (`journalctl -b -1 -p err`).
+
 ## Planned Configuration
 
 Approved (Planned) storage design from `CLAUDE.md`:
