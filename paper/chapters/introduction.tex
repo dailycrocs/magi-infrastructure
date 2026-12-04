@@ -1,14 +1,93 @@
 % MAGI Infrastructure - Introduction
 %
-% This chapter will introduce the MAGI Infrastructure project.
-%
-% Planned content:
-% - Motivation for building the MAGI cybersecurity homelab
-% - The project's research question
-% - Why the problem is worth investigating
-% - Project scope and boundaries
-% - Major research objectives
-% - The expected contribution of the project
-%
-% The full introduction will be written as the project and supporting
-% research develop.
+% Draft 1 (2026-12-04). Sources: notes/research-question.md, README.md.
+% Citations are pending administrator review ("% CITE:" markers).
+
+Hands-on practice is central to learning cybersecurity. Concepts such as
+network segmentation, firewall policy, centralized logging, and penetration
+testing are easy to describe but difficult to understand without building,
+breaking, and repairing real systems. Universities and companies address this
+need with cyber ranges and virtual laboratories, but these environments are
+usually large, institutionally operated, and designed for many users.
+% CITE: S9, S10 (cyber range reviews).
+Individual learners who build their own laboratories, commonly called
+homelabs, face a different problem: they must design, secure, and maintain
+the entire environment themselves, often with second-hand hardware and
+limited time. A homelab that grows without structure can become insecure or
+unmanageable, and one that is never evaluated gives little assurance that its
+security controls actually work.
+
+This project, MAGI (Modular Automated Grid Infrastructure), investigates how
+such an environment can be built deliberately and evaluated honestly. MAGI is
+a cybersecurity homelab assembled from three repurposed small-form-factor
+computers, a managed switch, and open-source software. It combines a firewall
+that segments the network into isolated VLANs, a virtualization host,
+a security information and event management (SIEM) system, an isolated
+penetration-testing environment, and selected automation.
+
+\section{Research Question}
+
+The project addresses the following question:
+
+\begin{quote}
+\emph{How can a modular cybersecurity homelab be designed and evaluated to
+combine network segmentation, virtualization, centralized security
+monitoring, secure remote administration, isolated security testing, and
+selective automation while remaining manageable by a single administrator?}
+\end{quote}
+
+The emphasis on a single administrator is deliberate. Every design choice in
+MAGI is judged not only by whether it is secure, but also by whether one
+person can understand, operate, and recover it.
+
+\section{Objectives}
+
+The design is organized around four objectives, which also give the project
+its working title:
+
+\begin{description}
+  \item[Monitoring] Centralized visibility into the health and security of
+  MAGI systems and network segments.
+  \item[Automation] Reproducible configuration and selected automated tasks
+  that reduce repetitive work without removing administrator control.
+  \item[Governance] Documented decisions, reviewed changes, and explicit
+  administrator approval for every security-sensitive action.
+  \item[Isolation] Segmentation of systems by purpose and trust, including a
+  penetration-testing environment that cannot reach the rest of the network.
+\end{description}
+
+\section{Scope}
+
+MAGI is a small laboratory operated by one person; it is not a replica of an
+enterprise network. The initial deployment uses two of the three available
+computers: one as the firewall and one as the virtualization host. All
+security testing is confined to systems created for that purpose inside the
+isolated segment, and no system outside MAGI is tested. The project does not
+attempt to automate security decisions or to remove human review from
+security-sensitive actions; on the contrary, keeping the administrator in
+control is one of its goals.
+
+\section{Contributions}
+
+The project makes three contributions:
+
+\begin{enumerate}
+  \item A documented, reproducible design for a segmented security homelab
+  on low-cost hardware with a single network interface per host, including
+  the network, firewall, virtualization, and monitoring architecture.
+  \item An evaluation of that design through predefined scenarios, with each
+  result labeled by how it was verified, and an honest account of the
+  failures encountered during implementation and how they were resolved.
+  \item A governance workflow in which an AI coding agent assisted with
+  documentation, planning, and read-only verification, while every live
+  change required the administrator's explicit approval. The project reports
+  how this workflow performed in practice.
+\end{enumerate}
+
+\section{Organization}
+
+Chapter~2 reviews background on segmentation, firewalls, virtualization,
+security monitoring, and cyber ranges. Chapter~3 describes the design and
+implementation method. Chapter~4 presents the results of the evaluation.
+Chapter~5 discusses the findings, the problems encountered, and the
+limitations, and Chapter~6 concludes with future work.
