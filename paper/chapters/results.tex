@@ -89,6 +89,20 @@ trying to get access to the system} (level 10) (AO). The time from attack to
 alert was under one second, and the alerts identified the source address and
 the target user.
 
+\paragraph{Scenario S2.} A test file was created in \texttt{/etc} on
+BALTHASAR, then modified, then deleted, and a file-integrity scan was
+triggered from the SIEM after each step instead of waiting for the default
+12-hour schedule. Wazuh raised rule 554, \emph{File added to the system}
+(level 5), rule 550, \emph{Integrity checksum changed} (level 7), and rule
+553, \emph{File deleted} (level 7) (AO). The modification alert arrived 24\,s
+after the change and reported the file's size and its MD5, SHA-1, and
+SHA-256 hashes before and after; the sizes and hashes matched an independent
+recomputation of the same contents (AV). Wazuh mapped the alert to MITRE
+ATT\&CK technique T1565.001 (Stored Data Manipulation), NIST SP 800-53
+control SI-7, and PCI DSS requirement 11.5. Without a triggered scan,
+detection would depend on the scan interval, which is a limitation for
+real-time monitoring.
+
 \paragraph{Firewall logs in the SIEM (W4).} After MELCHIOR was configured to
 send its packet-filter log to the SIEM over syslog (UDP~514), a packet
 capture on the SIEM VM showed messages arriving from MELCHIOR's INFRA address
@@ -200,7 +214,7 @@ Table~\ref{tab:scenario-results} summarizes the evaluation scenarios.
     \# & Procedure & Pass criterion & Outcome \\
     \midrule
     S1 & Repeated failed SSH logins to BALTHASAR & SIEM shows authentication-failure alerts & Pass (AV, AO) \\
-    S2 & Change a file in a monitored directory on BALTHASAR & SIEM shows the integrity event & Pending \\
+    S2 & Change a file in a monitored directory on BALTHASAR & SIEM shows the integrity event & Pass (AO, AV) \\
     S3 & Scan the target from Kali & Scan succeeds within PENTEST & Pass (AO) \\
     S4 & From Kali, try to reach the hypervisor, SIEM, firewall, and Internet & All fail; firewall logs the blocks & Pass (AO) \\
     S5 & The blocked attempts from S4 & Visible in the SIEM (or firewall log as fallback) & Pass\textsuperscript{*} (AO) \\
