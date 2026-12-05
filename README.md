@@ -82,6 +82,9 @@ the SG2210P, the switch is managed at `10.10.10.2` on the MGMT VLAN, and MAGI
 reaches the Internet through the ISP gateway (double NAT). Firewall rules
 beyond the default MGMT access are not yet implemented.
 
+Proxmox VE has been installed on BALTHASAR, and its baseline access and
+storage are being verified (Issue #19).
+
 Project work is tracked through GitHub milestones and issues. Each substantial
 task is developed on its own branch and reviewed before being merged into
 `main`.
@@ -112,6 +115,14 @@ Current documentation:
 - [Firewall Platform](docs/network/firewall-platform.md)
 - [MELCHIOR OPNsense Installation](docs/network/melchior-opnsense-install.md)
 - [Router-on-a-Stick and Internet Uplink](docs/network/router-on-a-stick.md)
+
+### Virtualization
+
+- [BALTHASAR Proxmox VE Installation](docs/virtualization/balthasar-proxmox-install.md)
+
+### Security
+
+- [Automation Account Security Review](docs/security/automation-account-review.md)
 
 More technical documentation will be added as the project progresses.
 
