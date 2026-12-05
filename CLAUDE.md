@@ -44,7 +44,7 @@ Keep this table consistent with `docs/hardware/inventory.md`.
 | Host | Role | Planned management address | Status |
 | --- | --- | --- | --- |
 | MELCHIOR | OPNsense firewall/router, router-on-a-stick on `re0` | `10.10.10.1` | Live; preserve all functional configuration |
-| SG2210P | Layer 2 managed PoE+ switch | `10.10.10.2` | Live; preserve all functional configuration |
+| SG2210P | Layer 2 managed PoE+ switch | `10.10.10.2` | Live; managed at `10.10.10.2`, break-glass on port 8 (`192.168.0.1`, VLAN 1); preserve all functional configuration |
 | BALTHASAR | Primary Proxmox VE host | `10.10.10.11` | Pending fresh installation by the administrator |
 | CASPER | Secondary Proxmox VE host | `10.10.10.12` | Unavailable: missing power adapter |
 | DOGMA | Proposed Debian management and automation node | `10.10.10.13` | Pending hardware assessment |

@@ -77,6 +77,11 @@ focused on building the core network: managed switch configuration, VLAN
 implementation (Issue #15), firewall rules, connectivity testing, and secure
 administrative access.
 
+Under Issue #15, the router-on-a-stick VLAN design is live on MELCHIOR and
+the SG2210P, the switch is managed at `10.10.10.2` on the MGMT VLAN, and MAGI
+reaches the Internet through the ISP gateway (double NAT). Firewall rules
+beyond the default MGMT access are not yet implemented.
+
 Project work is tracked through GitHub milestones and issues. Each substantial
 task is developed on its own branch and reviewed before being merged into
 `main`.
@@ -106,6 +111,7 @@ Current documentation:
 - [IP and VLAN Plan](docs/network/ip-vlan-plan.md)
 - [Firewall Platform](docs/network/firewall-platform.md)
 - [MELCHIOR OPNsense Installation](docs/network/melchior-opnsense-install.md)
+- [Router-on-a-Stick and Internet Uplink](docs/network/router-on-a-stick.md)
 
 More technical documentation will be added as the project progresses.
 
