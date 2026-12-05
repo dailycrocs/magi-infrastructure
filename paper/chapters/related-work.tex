@@ -1,17 +1,63 @@
 % MAGI Infrastructure - Background and Related Work
 %
-% This chapter will summarize the research and technical background
-% relevant to the MAGI Infrastructure project.
-%
-% Planned content:
-% - Network segmentation and VLAN design
-% - Firewall architecture and gateway security
-% - Virtualization for infrastructure services
-% - Centralized security monitoring and SIEM
-% - Secure remote administration
-% - Isolated penetration-testing environments
-% - Infrastructure automation and administrative monitoring
-%
-% Sources used in this chapter will be documented in notes/literature/
-% and added to the bibliography only after they have been reviewed
-% and verified.
+% Draft 1 (2026-12-05). Sources reviewed by the administrator on 2026-12-05
+% (notes/literature/candidate-sources.md); citation details confirmed
+% against Crossref.
+
+\section{Cyber Ranges and Testbeds}
+
+Cyber ranges are controlled environments for security training and
+research. Yamin, Katt, and Gkioulos reviewed the literature on cyber
+ranges and security testbeds and organized it by scenarios, functions,
+tools, and architecture~\cite{yamin2020cyberranges}. They found that few of
+the reviewed papers described how their ranges were evaluated, which
+motivates MAGI's use of scenarios with pass criteria defined before testing.
+% Administrator confirmed on 2026-12-05 that this matches the paper.
+Ukwandu et al.\ classified cyber ranges and testbeds by type, technology,
+and training scope and discussed current and future trends in their
+development~\cite{ukwandu2020review}.
+
+The systems in these reviews are typically built by institutions for many
+users. MAGI applies the same building blocks, an isolated attack network,
+monitoring, and scenario-based evaluation, at the smallest useful scale: one
+administrator, low-cost hardware, and a single virtualization host.
+
+\section{Segmentation, Virtualization, and Testing Guidance}
+
+NIST guidance on firewalls describes firewall technologies and the
+development of a firewall policy, including denying traffic that is not
+explicitly permitted~\cite{nist80041r1}. MAGI follows this model: each VLAN
+is a separate firewall interface, inter-VLAN traffic is denied by default,
+and the exceptions are a small set of documented rules.
+
+For virtualization, NIST recommends securing the hypervisor and its
+management interface and controlling how virtual machines are connected to
+networks~\cite{nist800125}. In MAGI, the hypervisor is managed only from
+MGMT, and every virtual machine is placed in a VLAN by an explicit tag.
+
+NIST's guide to security testing emphasizes planning tests, defining their
+scope, and limiting their effect on systems that are not under
+test~\cite{nist800115}. MAGI's PENTEST segment applies this to a laboratory:
+the attacker and target share an isolated VLAN with no route to any other
+network, and all testing is confined to systems built for it.
+
+\section{Log Management and SIEM}
+
+NIST describes log management as the generation, transmission, storage,
+analysis, and disposal of security logs, and recommends centralized log
+management infrastructure~\cite{nist80092}. A security information and event
+management (SIEM) system adds correlation and alerting to centralized logs.
+Gonz\'alez-Granadillo et al.\ analyzed SIEM systems, their trends, and their
+use in critical infrastructures~\cite{gonzalez2021siem}. Manzoor et al.\ evaluated
+open-source SIEM solutions for small and medium-sized enterprises in terms
+of both security and performance~\cite{manzoor2024budget}, which is the
+setting closest to MAGI, where cost and administrative effort are the main
+constraints.
+
+These works examine SIEMs on their own. MAGI evaluates one as part of a
+segmented environment: whether it sees events from the hypervisor and the
+firewall, and whether an isolated segment can be monitored from outside
+without weakening its isolation. Overall, MAGI's contribution is not new
+technology but a documented, evaluated, and governed combination of
+established controls, built by one administrator with an AI agent under
+explicit change control.

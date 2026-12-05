@@ -1,2 +1,109 @@
-% The discussion will interpret the project results, limitations,
-% design decisions, and lessons learned.
+% MAGI Infrastructure - Discussion
+%
+% Draft 2 (2026-12-05): condensed to fit the page budget and updated with
+% scenarios S2-S6, stage W4, and the Ansible health check. The administrator's
+% reflections (2026-12-05) are included in their own words, lightly edited.
+
+\section{Objectives Revisited}
+
+\paragraph{Isolation.} Segmentation was achieved on hosts with a single
+network interface, using one 802.1Q trunk and five VLANs. All three isolation
+scenarios passed: the attacker VM reached its target but nothing else (S3,
+S4), and the SIEM VM could not reach the management or household networks
+while keeping Internet access (S6). Every blocked attempt was logged with the
+rule responsible, so the policy is both enforced and auditable.
+
+\paragraph{Monitoring.} One all-in-one Wazuh VM was enough to detect a brute
+force attempt in under a second (S1) and every stage of a file change (S2).
+Firewall logs reached the SIEM and were decoded by the existing pfSense rules
+without custom work (W4). The weakest result is S5: the default ruleset alerts
+only on repeated blocks from one source, so the SIEM confirmed that PENTEST
+traffic was blocked but did not list every attempt. A local rule for
+PENTEST-sourced blocks would close this gap. File-integrity alerts also
+depend on the scan schedule; S2 triggered scans manually, and real-time
+monitoring of selected directories would be needed in practice.
+
+\paragraph{Automation.} Automation was deliberately the smallest objective.
+A read-only playbook replaced a manual round of checks and re-tests the F3
+isolation rule on every run, without privileges and without changing state.
+State-changing automation was not attempted, because it would need a review
+of the automation account's privileges first; the project treated that review
+as a prerequisite, not an afterthought.
+
+\paragraph{Governance.} Every connectivity-affecting change followed the
+five-part rule (verified state, backup, console, runbook, approval), and none
+needed a rollback. The process also absorbed failures: the firewall freeze
+and the credential exposure were diagnosed, fixed, and documented rather than
+worked around.
+
+\section{Implementation Challenges}
+
+\paragraph{Switch management lockout.} When the administrator's port moved to
+VLAN~10, the switch, whose only management interface was still on VLAN~1,
+became unreachable while it continued to forward traffic. The switch has no
+console port, and a factory reset would have erased the working VLANs.
+Management was recovered through the one port still in VLAN~1, which was then
+kept as a documented break-glass path. For the administrator, the moment the
+switch disappeared felt like a large amount of work had been wasted; in
+hindsight it was one of the most useful lessons of the project. Next time,
+the management VLAN would be set up first, before any other VLAN.
+
+\paragraph{Firewall freeze.} The most serious problem was a driver, not a
+configuration error. FreeBSD's driver for MELCHIOR's Realtek interface logged
+watchdog timeouts under load until the firewall froze. Beforehand, the
+symptoms looked unrelated: slow Internet access, failing Git operations, and
+a stalled update. Testing each segment separately located the fault, and the
+vendor driver removed the timeouts (Table~\ref{tab:watchdog}). A
+router-on-a-stick design makes the single interface and its driver a single
+point of failure for the whole laboratory.
+% CITE: optional, OPNsense documentation or forum on Realtek drivers.
+
+\paragraph{Credential exposure.} The Wazuh installer printed its generated
+administrator password, which appeared in a screenshot shared with the AI
+agent, and the first replacement appeared in the next one. Both were rotated,
+and the final rotation never displayed the password. The rules in place
+governed what the agent did with secrets, not what the administrator showed
+it, so a screenshot-based workflow needs its own procedure for secrets.
+
+\paragraph{Defaults.} An installer that used half of the disk, a virtual CPU
+type that hid processor features, a missing package dependency, and a Git
+branch that tracked \texttt{main} were all caught by reviewing each
+confirmation screen instead of accepting defaults.
+
+\section{Working with an AI Agent}
+
+The AI agent made the project's documentation and verification standard
+practical for one person: it drafted runbooks with rollback steps, ran
+approved read-only checks that gave independent evidence, labeled results by
+source, and caught several of the defaults above. It also made mistakes,
+including a defective configuration line in the health check and an
+incorrect assumption about which account could log in to the hypervisor; both
+were caught before they changed anything, because the agent could not act
+beyond read-only checks without approval. The cost was speed: every live
+change waited for the administrator, and the agent depended on screenshots
+for anything physical.
+
+In the administrator's assessment, the benefits clearly outweighed these
+costs. Work done earlier without an agent had progressed much more slowly.
+With it, the administrator's role became closer to that of a program
+manager, reviewing and approving the agent's work and process, and the
+approval step turned the agent's mistakes into review opportunities rather
+than failures. The agent also introduced concepts the administrator would
+not have considered, and the administrator judged that they learned more,
+and faster, than they would have alone, and would work this way again.
+
+\section{Design Trade-offs and Limitations}
+
+Double NAT avoided changes to the household gateway but complicates future
+inbound services such as a VPN. Broad MGMT access was kept except for
+PENTEST; least-privilege MGMT rules remain future work.
+The SIEM and the testing VMs share BALTHASAR, because CASPER lacks a power
+adapter, and their disks share an over-allocated thin pool on the system SSD
+(48\% used); moving VM storage to the reserved M.2 SSD is the planned fix.
+
+The evaluation covers a short period, six scenarios, and one environment, so
+it shows that the controls work as designed, not how they perform over months
+or under sustained attack. Most results are administrator-observed from
+screenshots rather than exported logs, no performance measurements were
+taken, and the driver fix has been observed for about a day, including a
+cold boot, not for weeks.

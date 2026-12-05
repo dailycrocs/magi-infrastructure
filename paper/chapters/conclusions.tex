@@ -1,15 +1,48 @@
 % MAGI Infrastructure - Conclusion and Future Work
 %
-% This chapter will summarize the final findings of the MAGI Infrastructure
-% project and identify possible future improvements.
-%
-% Planned content:
-% - Summary of the completed MAGI environment
-% - Whether the research objectives were met
-% - Major findings from the evaluation
-% - Important project limitations
-% - Lessons learned during implementation
-% - Future improvements and expansion possibilities
-%
-% The final conclusions will be written after the project evaluation
-% and results have been completed.
+% Draft 1 (2026-12-05), from the verified results in Chapter 4.
+
+This project asked how a modular cybersecurity homelab can combine
+segmentation, virtualization, centralized monitoring, secure administration,
+isolated security testing, and selective automation while remaining
+manageable by a single administrator. MAGI answers it with a small set of
+established components, a router-on-a-stick firewall, one virtualization
+host, an all-in-one SIEM, and an isolated testing VLAN, held together by
+documentation, explicit change control, and evidence labeled by its source.
+
+All four objectives were met at the scale of the initial deployment.
+\emph{Isolation} was shown by scenarios S3, S4, and S6: the attacker reached
+its target but nothing else, and the SIEM server could not reach the
+management or household networks. \emph{Monitoring} was shown by S1 and S2
+and by firewall logs reaching the SIEM, with the limitation that the default
+rules reported only some of the blocked attempts (S5). \emph{Automation}
+was limited, by design, to a read-only health check that ran without
+privileges or changes. \emph{Governance} held throughout: every
+connectivity-affecting change had a backup, console access, a runbook, and
+approval, and none needed a rollback.
+
+Three lessons stand out. First, a single-interface design makes that
+interface and its driver a single point of failure, and only end-to-end
+checks reveal such faults. Second, management access must be designed as
+carefully as the data path, especially on devices without a console. Third,
+an AI agent can make thorough documentation and verification practical for
+one person, provided that it acts only through approved, read-only checks
+and that secrets are kept out of what it is shown.
+
+Future work follows from the limitations found:
+
+\begin{itemize}
+  \item Add a SIEM rule that alerts on every blocked connection from PENTEST,
+  and real-time integrity monitoring of selected directories.
+  \item Move virtual machine storage to the reserved M.2 SSD, and bring
+  CASPER into service to separate the SIEM from the testing systems.
+  \item Replace the broad MGMT rule with least-privilege rules, and review
+  IPv6 before enabling it on any VLAN.
+  \item Deploy the ADAM and LILITH DNS filters, intrusion detection on
+  MELCHIOR, and a WireGuard VPN for remote administration.
+  \item Assess DOGMA, a thin client, as a dedicated automation control node
+  in MGMT, and extend automation to state-changing tasks only after the
+  automation account's privileges have been reviewed.
+  \item Repeat the evaluation over a longer period, with exported logs and
+  performance measurements.
+\end{itemize}

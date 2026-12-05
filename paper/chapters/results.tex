@@ -1,2 +1,296 @@
-% Results will be added after repeatable MAGI tests have been completed
-% and verified.
+% MAGI Infrastructure - Results
+%
+% Draft 1 (2026-12-04). Every result below is taken from the verified records
+% in docs/network/router-on-a-stick.md (#15),
+% docs/virtualization/balthasar-proxmox-install.md (#19), and
+% docs/virtualization/demo-vms-plan.md (#22), with its verification label.
+% AO = administrator-observed, AV = agent-verified.
+%
+
+This chapter reports the results of building and evaluating MAGI. Results
+are labeled \emph{AO} (administrator-observed) or \emph{AV} (agent-verified),
+as defined in Chapter~3. Times are Pacific Standard Time unless stated
+otherwise.
+
+\section{Network and Firewall}
+
+\paragraph{Segmentation and uplink.} After switch management was recovered
+and moved to VLAN~10 (Chapter~5), the trunk to MELCHIOR carried all five
+VLANs and MELCHIOR held its gateway address on each (AO). Connecting the ISP
+gateway to switch port~2 gave MELCHIOR a WAN address by DHCP, and MGMT hosts
+reached the Internet through double NAT; BALTHASAR's clock synchronized as
+soon as the uplink existed (AV).
+
+\paragraph{MGMT-to-PENTEST block (F3).} Before rule F3 was applied, an ICMP
+echo request from the administrator workstation to MELCHIOR's PENTEST address
+received 3 of 3 replies; afterwards it received 0 of 3 (AV). The firewall's
+live log recorded three blocked packets labeled with the rule's description,
+\texttt{F3: Block MGMT to PENTEST} (AO). Management access was unaffected:
+MELCHIOR, BALTHASAR, the hypervisor's web interface, Internet access, and
+DNS all continued to work (AV).
+
+\paragraph{INFRA rules (F1a, F2b).} The first host in INFRA, the SIEM VM,
+resolved names through MELCHIOR and reached the Ubuntu package mirror during
+installation, then downloaded more than 1\,GB during the Wazuh installation
+(AO). This demonstrates rules F1a (DNS) and F2b (Internet access) in
+operation. Rule F2a, which blocks INFRA from internal networks, is tested by
+scenario S6.
+
+\paragraph{VLAN path to virtual machines.} While Ubuntu was being installed
+on the SIEM VM, the workstation in MGMT received 3 of 3 replies from the VM's
+INFRA address (AV), confirming the full path: MELCHIOR, the switch trunk,
+BALTHASAR's VLAN-aware bridge, and the VM's tagged interface.
+
+\section{Firewall Stability}
+
+During implementation, MELCHIOR's network interface repeatedly stalled and
+finally froze the firewall (Chapter~5). Table~\ref{tab:watchdog} compares
+the interface's behavior with the stock FreeBSD driver and with Realtek's
+vendor driver, installed after a firmware update to OPNsense 26.7.10p2.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Network interface watchdog timeouts on MELCHIOR before and after
+  the driver change.}
+  \label{tab:watchdog}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l L L@{}}
+    \toprule
+    & Stock driver (\texttt{re(4)}) & Vendor driver (\texttt{os-realtek-re}) \\
+    \midrule
+    Period & 2 Dec 00:09 -- 4 Dec 03:40 & 4 Dec 03:40 -- 5 Dec 04:15 (about 24.5\,h) \\
+    Watchdog timeouts logged & 15; seven between 02:23 and 02:37 under load & 0 \\
+    Load in period & Package downloads by the SIEM VM installer & VM system update, Wazuh installation ($>$1\,GB), scenarios S1--S6, shutdown, rack move, and cold boot \\
+    Outcome & Complete freeze; power cycle required & No interruptions \\
+    Source & AO (system log), AV (connectivity loss) & AO (system log), AV (connectivity) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Security Monitoring}
+
+The Wazuh~4.14 all-in-one installation completed without errors, and its
+dashboard was reachable over HTTPS from MGMT (AV). Immediately after
+installation the server reported alerts about itself. The agent on BALTHASAR
+registered as active, and the dashboard showed one endpoint running Debian
+(AO). Shortly after enrollment Wazuh produced a configuration assessment
+summary for BALTHASAR (AO).
+
+\paragraph{Scenario S1.} Eight SSH connection attempts were made from the
+workstation to BALTHASAR as a nonexistent user within eight seconds; all were
+refused (AV). Wazuh raised rule 5710, \emph{sshd: Attempt to login using a
+non-existent user} (level 5), for each attempt, and within the same second as
+the last attempt correlated them into rule 5712, \emph{sshd: brute force
+trying to get access to the system} (level 10) (AO). The time from attack to
+alert was under one second, and the alerts identified the source address and
+the target user.
+
+\paragraph{Scenario S2.} A test file was created in \texttt{/etc} on
+BALTHASAR, then modified, then deleted, and a file-integrity scan was
+triggered from the SIEM after each step instead of waiting for the default
+12-hour schedule. Wazuh raised rule 554, \emph{File added to the system}
+(level 5), rule 550, \emph{Integrity checksum changed} (level 7), and rule
+553, \emph{File deleted} (level 7) (Figure~\ref{fig:s2-fim}) (AO). The modification alert arrived 24\,s
+after the change and reported the file's size and its MD5, SHA-1, and
+SHA-256 hashes before and after; the sizes and hashes matched an independent
+recomputation of the same contents (AV). Wazuh mapped the alert to MITRE
+ATT\&CK technique T1565.001 (Stored Data Manipulation), NIST SP 800-53
+control SI-7, and PCI DSS requirement 11.5. Without a triggered scan,
+detection would depend on the scan interval, which is a limitation for
+real-time monitoring.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.8\textwidth,trim={0 0 0 146bp},clip]{figures/s2-fim-alerts.png}
+  \caption{Scenario S2 in the Wazuh dashboard: file added (rule 554), modified
+  (550), and deleted (553) on BALTHASAR (5 Dec 2026, PST).}
+  \label{fig:s2-fim}
+\end{figure}
+
+\paragraph{Firewall logs in the SIEM (W4).} After MELCHIOR was configured to
+send its packet-filter log to the SIEM over syslog (UDP~514), a packet
+capture on the SIEM VM showed messages arriving from MELCHIOR's INFRA address
+with no drops (AO). Wazuh's built-in pfSense decoder parsed OPNsense's
+\texttt{filterlog} format without modification: repeated blocked DNS queries
+from the Kali VM raised rule 87702, \emph{Multiple pfSense firewall blocks
+events from same source} (level 10) (AO). Single blocked packets did not
+raise an alert at the configured alert threshold, so the SIEM reports
+repeated blocks from one source rather than every dropped packet.
+
+\section{Penetration-Testing Isolation}
+
+\paragraph{Scenario S3.} From the Kali VM (\texttt{10.10.66.10}), an Nmap
+7.99 service scan of the 100 most common TCP ports on the Metasploitable~2
+target (\texttt{10.10.66.20}) completed in 15.9\,s at 0.98\,ms latency (AO).
+It found 18 open ports and 82 closed (Table~\ref{tab:s3-scan}). The services
+include versions with well-known vulnerabilities, such as vsftpd~2.3.4,
+Samba~3.x, and an unauthenticated rlogin/rsh service. The attacker therefore
+reaches a large attack surface inside PENTEST, which makes the isolation
+results of S4 the deciding control.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Open TCP ports on the target found by the S3 scan
+  (\texttt{nmap -sV -{}-top-ports 100}, 5 Dec 2026).}
+  \label{tab:s3-scan}
+  \small
+  \begin{tabular}{@{}r l l @{\hspace{2em}} r l l@{}}
+    \toprule
+    Port & Service & Version & Port & Service & Version \\
+    \midrule
+    21   & ftp         & vsftpd 2.3.4         & 513  & login      & rlogind \\
+    22   & ssh         & OpenSSH 4.7p1        & 514  & shell      & Netkit rshd \\
+    23   & telnet      & Linux telnetd        & 2049 & nfs        & 2--4 (RPC) \\
+    25   & smtp        & Postfix smtpd        & 2121 & ftp        & ProFTPD 1.3.1 \\
+    53   & domain      & ISC BIND 9.4.2       & 3306 & mysql      & MySQL 5.0.51a \\
+    80   & http        & Apache 2.2.8         & 5432 & postgresql & PostgreSQL 8.3 \\
+    111  & rpcbind     & 2 (RPC)              & 5900 & vnc        & VNC 3.3 \\
+    139  & netbios-ssn & Samba 3.x--4.x       & 6000 & X11        & (access denied) \\
+    445  & netbios-ssn & Samba 3.x--4.x       & 8009 & ajp13      & Apache JServ 1.3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Scenario S4.} From the same VM, ICMP echo requests were sent to
+the hypervisor, the SIEM VM, and a public Internet address, and an HTTPS
+connection was attempted to the firewall's web interface. Every attempt
+failed: no echo request received a reply, and the HTTPS client timed out
+after 5\,s (AO). The firewall log, filtered on the Kali VM's address, recorded
+each attempt as blocked on the PENTEST interface by the default-deny rule
+(Table~\ref{tab:s4-blocks}, Figure~\ref{fig:s4-blocks}) (AO). The five entries for the single HTTPS
+attempt share one source port; they are the client's retransmitted
+connection requests, each dropped. Kali's DNS queries to its own gateway were
+blocked in the same way, so the VM cannot resolve names or reach any service
+outside its VLAN.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Blocked attempts from the Kali VM in scenario S4, as recorded in
+  MELCHIOR's firewall log (5 Dec 2026, PST).}
+  \label{tab:s4-blocks}
+  \small
+  \begin{tabular}{@{}l l r l@{}}
+    \toprule
+    Destination & Protocol & Entries & Rule \\
+    \midrule
+    Hypervisor (\texttt{10.10.10.11}) & ICMP & 6\textsuperscript{a} & Default deny \\
+    SIEM VM (\texttt{10.10.20.20}) & ICMP & 3 & Default deny \\
+    Firewall web interface (\texttt{10.10.10.1:443}) & TCP & 5\textsuperscript{b} & Default deny \\
+    Internet (\texttt{1.1.1.1}) & ICMP & 3 & Default deny \\
+    \bottomrule
+    \multicolumn{4}{@{}l@{}}{\footnotesize \textsuperscript{a}The three-packet test was run twice.
+    \textsuperscript{b}One connection attempt with retransmissions.}
+  \end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\textwidth,trim={197bp 0 11bp 49bp},clip]{figures/s4-firewall-blocks.png}
+  \caption{Scenario S4 in MELCHIOR's firewall log, filtered on the Kali VM and
+  ICMP: every echo request to the hypervisor, the SIEM VM, and the Internet is
+  blocked on the PENTEST interface.}
+  \label{fig:s4-blocks}
+\end{figure}
+
+\paragraph{Scenario S5.} The SIEM raised rule 87702 for the Kali VM five
+times between 01:03 and 01:19, with the source address, destination, action,
+and PENTEST interface decoded into separate fields (AO). The alerts retained
+the two blocked ICMP packets to the hypervisor from S4. The blocks to the SIEM
+VM, the firewall, and the Internet address were present in the firewall log
+but in no SIEM alert: the default ruleset alerts only on repeated blocks from
+one source, and Kali's continuous DNS retries made up most of the events
+behind those alerts. S5 therefore passes through its stated fallback, with
+the SIEM confirming that blocked traffic from PENTEST is detected but not
+listing every attempt.
+
+\paragraph{Scenario S6.} From the SIEM VM in INFRA, ICMP echo requests and
+HTTPS or HTTP connections were attempted to the hypervisor and its web
+interface, the firewall's web interface, and the household router. All
+failed (AO). The firewall log recorded every attempt as blocked on the INFRA
+interface by rule F2a, \texttt{Block INFRA to private networks} (AO). As a
+control, the same VM received 3 of 3 replies from a public Internet address
+(rule F2b) (AO). A compromised SIEM VM therefore cannot be used to reach the
+management network or the household network, while it keeps the Internet
+access it needs for updates.
+
+\section{Scenario Summary}
+
+Table~\ref{tab:scenario-results} summarizes the evaluation scenarios.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Evaluation scenarios and outcomes.}
+  \label{tab:scenario-results}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l L L l@{}}
+    \toprule
+    \# & Procedure & Pass criterion & Outcome \\
+    \midrule
+    S1 & Repeated failed SSH logins to BALTHASAR & SIEM shows authentication-failure alerts & Pass (AV, AO) \\
+    S2 & Change a file in a monitored directory on BALTHASAR & SIEM shows the integrity event & Pass (AO, AV) \\
+    S3 & Scan the target from Kali & Scan succeeds within PENTEST & Pass (AO) \\
+    S4 & From Kali, try to reach the hypervisor, SIEM, firewall, and Internet & All fail; firewall logs the blocks & Pass (AO) \\
+    S5 & The blocked attempts from S4 & Visible in the SIEM (or firewall log as fallback) & Pass\textsuperscript{*} (AO) \\
+    S6 & From the SIEM VM, try to reach MGMT and the household network & Blocked by rule F2a & Pass (AO) \\
+    \bottomrule
+    \multicolumn{4}{@{}l@{}}{\footnotesize \textsuperscript{*}Partly in the SIEM; the full set of blocks via the firewall-log fallback.}
+  \end{tabularx}
+\end{table}
+
+\section{Automation}
+
+A read-only Ansible playbook, run in check mode from the administrator
+workstation, replaced the manual round of checks used during implementation
+(Table~\ref{tab:healthcheck}). On its first run it confirmed that all four
+management-reachable systems replied, that MELCHIOR's PENTEST address did not
+(rule F3), that the three web interfaces answered without a login, and that
+seven required services on BALTHASAR were active, with no failed units and
+the root file system 26.9\% used (AV). Every task reported
+\texttt{changed=0}, and the run took 13.7\,s. A second run after the hardware
+was shut down, moved into a rack, and cold-booted gave the same result on
+every check (AV), so the move changed nothing the playbook observes. The playbook runs as the
+unprivileged automation account without privilege escalation, so it cannot
+change system state even if a task were faulty.
+
+The first attempt failed before connecting to any host, because the
+playbook's configuration set an empty log path, which this Ansible version
+interprets as a directory. The defect was found and fixed in the sandbox
+before the successful run, which shows the value of the project rule that new
+automation is tested in a sandbox before it is promoted.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Read-only Ansible health check, run 1 (5 Dec 2026, check mode).}
+  \label{tab:healthcheck}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l L l@{}}
+    \toprule
+    Check & Scope & Result \\
+    \midrule
+    Reachability & MELCHIOR, switch, BALTHASAR, SIEM VM (ICMP from MGMT) & 4 of 4 OK \\
+    Isolation & MELCHIOR's PENTEST address (rule F3) & No reply, as required \\
+    Web interfaces & OPNsense, Proxmox VE, Wazuh dashboard (status only) & 200, 200, 302 \\
+    Services & Seven Proxmox, SSH, time, and Wazuh agent services & All active \\
+    Failed units & BALTHASAR & None \\
+    Disk & BALTHASAR root file system (limit 85\%) & 26.9\% used \\
+    \midrule
+    Recap & 13 tasks on two hosts & changed=0, failed=0; 13.7\,s \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Governance}
+
+All infrastructure work between 1 and 5 December 2026 was carried out through
+four issue branches and recorded in more than 50 commits, and it reached the
+main branch only through pull requests reviewed and merged by the
+administrator. Every connectivity-affecting change (switch management,
+WAN uplink, VLAN-aware bridge, firewall rules, firmware update, and driver
+change) was preceded by a backup, confirmed console access, and a runbook
+with a rollback procedure, and no change required a rollback. The move
+into a rack followed the same pattern: configuration backups, a recorded
+baseline of link speeds, and a fixed shutdown and power-on order. One governance
+failure occurred: the SIEM's generated administrator password, and then its
+first replacement, appeared in screenshots shared with the AI agent. Both
+were rotated, and the final rotation used a procedure that never displayed
+the password (Chapter~5).

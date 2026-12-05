@@ -36,8 +36,8 @@
 % Uncomment if required.
 % \input{chapters/blank-pages.tex}
 
-% Acknowledgements
-\input{chapters/acknowledgements.tex}
+% Acknowledgements (not used; the administrator decided on 2026-12-05)
+% \input{chapters/acknowledgements.tex}
 
 % Abstract
 \input{chapters/abstract.tex}
@@ -47,6 +47,10 @@
 \thesisTables
 
 \thesisBodyStart
+
+% Slightly tighter line spacing in the table of contents, so that it fits on
+% one page
+\addtocontents{toc}{\protect\setstretch{1.0}}
 
 
 % start of thesis body

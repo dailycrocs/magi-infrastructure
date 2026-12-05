@@ -9,9 +9,10 @@ and additional guardrails for Claude Code.
 
 MAGI (**Modular Automated Grid Infrastructure**) is a single-administrator
 cybersecurity homelab and independent research project at California State
-University, Dominguez Hills. The official course designation is pending
-confirmation; do not change it in the paper or documentation without the
-administrator's approval.
+University, Dominguez Hills, for the cross-listed course CSC492/ITC492
+(confirmed by the administrator on 2026-12-05). Do not change the course
+designation in the paper or documentation without the administrator's
+approval.
 
 Project objectives: **Monitoring, Automation, Governance, and Isolation.**
 
