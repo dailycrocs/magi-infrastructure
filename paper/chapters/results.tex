@@ -176,6 +176,16 @@ behind those alerts. S5 therefore passes through its stated fallback, with
 the SIEM confirming that blocked traffic from PENTEST is detected but not
 listing every attempt.
 
+\paragraph{Scenario S6.} From the SIEM VM in INFRA, ICMP echo requests and
+HTTPS or HTTP connections were attempted to the hypervisor and its web
+interface, the firewall's web interface, and the household router. All
+failed (AO). The firewall log recorded every attempt as blocked on the INFRA
+interface by rule F2a, \texttt{Block INFRA to private networks} (AO). As a
+control, the same VM received 3 of 3 replies from a public Internet address
+(rule F2b) (AO). A compromised SIEM VM therefore cannot be used to reach the
+management network or the household network, while it keeps the Internet
+access it needs for updates.
+
 \section{Scenario Summary}
 
 Table~\ref{tab:scenario-results} summarizes the evaluation scenarios.
@@ -194,7 +204,7 @@ Table~\ref{tab:scenario-results} summarizes the evaluation scenarios.
     S3 & Scan the target from Kali & Scan succeeds within PENTEST & Pass (AO) \\
     S4 & From Kali, try to reach the hypervisor, SIEM, firewall, and Internet & All fail; firewall logs the blocks & Pass (AO) \\
     S5 & The blocked attempts from S4 & Visible in the SIEM (or firewall log as fallback) & Pass\textsuperscript{*} (AO) \\
-    S6 & From the SIEM VM, try to reach MGMT and the household network & Blocked by rule F2a & Pending \\
+    S6 & From the SIEM VM, try to reach MGMT and the household network & Blocked by rule F2a & Pass (AO) \\
     \bottomrule
     \multicolumn{4}{@{}l@{}}{\footnotesize \textsuperscript{*}Partly in the SIEM; the full set of blocks via the firewall-log fallback.}
   \end{tabularx}
