@@ -1,5 +1,28 @@
 \begin{abstract}
 
-% The MAGI abstract will be written after the project results are finalized.
+% Draft 1 (2026-12-05), from the verified results in Chapter 4.
+
+Individual learners who build cybersecurity homelabs must design, secure,
+and maintain them alone, and rarely evaluate whether their controls work.
+This project, MAGI (Modular Automated Grid Infrastructure), asks how a
+modular homelab can combine segmentation, virtualization, centralized
+monitoring, secure administration, isolated security testing, and selective
+automation while remaining manageable by one administrator. MAGI was built
+from repurposed small-form-factor computers and a managed switch: an
+OPNsense firewall routes five VLANs over a single 802.1Q trunk, a Proxmox VE
+host runs a Wazuh SIEM and an isolated Kali Linux and Metasploitable~2
+testing segment, and a read-only Ansible playbook checks the environment's
+health. Every change followed a documented governance process, and an AI
+coding agent assisted with documentation and read-only verification under
+the administrator's explicit approval. Six predefined scenarios all passed:
+the SIEM detected a brute-force attempt and file changes on the hypervisor,
+the attacker VM reached only its target, the SIEM VM could not reach the
+management or household networks, and firewall logs reached the SIEM,
+although its default rules reported only some of the blocked attempts. The
+main problems found were a firewall freeze caused by a network driver and an
+exposed credential, both resolved and documented. The results show that a
+single administrator can build and verify a segmented, monitored laboratory
+on low-cost hardware when changes are governed and evidence is labeled by how
+it was obtained.
 
 \end{abstract}
