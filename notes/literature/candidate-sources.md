@@ -23,6 +23,28 @@ note in this directory using the suggested format in `README.md`.
 | Related work: open-source SIEM evaluations | S12, S11 |
 | Method (product facts) | V1–V7 |
 
+## Review Shortlist (Proposed 2026-12-04)
+
+The Related Work chapter has a budget of about two pages, so the following
+eight sources are proposed for review first, in priority order. Each has an
+open copy or a free NIST page, so each can be reviewed in about 10–15
+minutes.
+
+| Priority | Source | Planned use in Related Work |
+| --- | --- | --- |
+| 1 | S9 Yamin et al. (2020) | Cyber ranges: taxonomy; few papers define evaluation methods |
+| 2 | S10 Ukwandu et al. (2020) | Cyber ranges: types and scope; MAGI as a small, single-administrator range |
+| 3 | S12 Manzoor et al. (2024) | Open-source SIEM at small scale; closest to the choice of Wazuh |
+| 4 | S11 González-Granadillo et al. (2021) | SIEM functions and trends |
+| 5 | S1 NIST SP 800-41r1 | Default-deny firewall policy and segmentation |
+| 6 | S5 NIST SP 800-125 | Separating the hypervisor's management interface from VM networks |
+| 7 | S4 NIST SP 800-115 | Safe, isolated security testing |
+| 8 | S2 NIST SP 800-92 | Centralized log management |
+
+Deferred, to be cited only if space allows: S3 (draft only), S6 (Discussion
+contrast), S7, and S8. Vendor documentation (V1–V7) supports product facts in
+the Method chapter and does not need full review notes.
+
 ## Standards and Government Guidance
 
 ### S1. NIST SP 800-41 Rev. 1, Guidelines on Firewalls and Firewall Policy
@@ -38,7 +60,7 @@ note in this directory using the suggested format in `README.md`.
 
 ### S2. NIST SP 800-92, Guide to Computer Security Log Management
 
-- Authors: Karen Kent, Murugiah Souppaya (verify on the title page)
+- Authors: Karen Kent, Murugiah Souppaya (confirmed on the NIST CSRC page, 2026-12-04)
 - Year: 2006 (September)
 - DOI: 10.6028/NIST.SP.800-92
 - URL: https://csrc.nist.gov/pubs/sp/800/92/final
@@ -131,11 +153,11 @@ note in this directory using the suggested format in `README.md`.
 
 ### S12. Cybersecurity on a budget: Evaluating security and performance of open-source SIEM solutions for SMEs
 
-- Authors: Manzoor et al. (verify the full author list)
+- Authors: J. Manzoor, A. Waleed, A. F. Jamali, A. Masood (surnames and initials confirmed in PubMed, 2026-12-04; take full given names from the article page)
 - Year: 2024
-- Journal: PLoS ONE (PMID 38547149)
+- Journal: PLoS ONE, vol. 19, no. 3, article e0301183 (PMID 38547149)
 - Open access: https://pmc.ncbi.nlm.nih.gov/articles/PMC10977669/
-- DOI: not yet confirmed; take it from the article page
+- DOI: 10.1371/journal.pone.0301183 (confirmed in PubMed, 2026-12-04)
 - Relevance: An evaluation of open-source SIEMs for small organizations, including performance (events per second). Closest to MAGI's choice of Wazuh at small scale.
 - Administrator review: ☐ use ☐ reject
 
