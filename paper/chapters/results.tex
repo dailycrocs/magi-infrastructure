@@ -133,6 +133,49 @@ results of S4 the deciding control.
   \end{tabular}
 \end{table}
 
+\paragraph{Scenario S4.} From the same VM, ICMP echo requests were sent to
+the hypervisor, the SIEM VM, and a public Internet address, and an HTTPS
+connection was attempted to the firewall's web interface. Every attempt
+failed: no echo request received a reply, and the HTTPS client timed out
+after 5\,s (AO). The firewall log, filtered on the Kali VM's address, recorded
+each attempt as blocked on the PENTEST interface by the default-deny rule
+(Table~\ref{tab:s4-blocks}) (AO). The five entries for the single HTTPS
+attempt share one source port; they are the client's retransmitted
+connection requests, each dropped. Kali's DNS queries to its own gateway were
+blocked in the same way, so the VM cannot resolve names or reach any service
+outside its VLAN.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Blocked attempts from the Kali VM in scenario S4, as recorded in
+  MELCHIOR's firewall log (5 Dec 2026, PST).}
+  \label{tab:s4-blocks}
+  \small
+  \begin{tabular}{@{}l l r l@{}}
+    \toprule
+    Destination & Protocol & Entries & Rule \\
+    \midrule
+    Hypervisor (\texttt{10.10.10.11}) & ICMP & 6\textsuperscript{a} & Default deny \\
+    SIEM VM (\texttt{10.10.20.20}) & ICMP & 3 & Default deny \\
+    Firewall web interface (\texttt{10.10.10.1:443}) & TCP & 5\textsuperscript{b} & Default deny \\
+    Internet (\texttt{1.1.1.1}) & ICMP & 3 & Default deny \\
+    \bottomrule
+    \multicolumn{4}{@{}l@{}}{\footnotesize \textsuperscript{a}The three-packet test was run twice.
+    \textsuperscript{b}One connection attempt with retransmissions.}
+  \end{tabular}
+\end{table}
+
+\paragraph{Scenario S5.} The SIEM raised rule 87702 for the Kali VM five
+times between 01:03 and 01:19, with the source address, destination, action,
+and PENTEST interface decoded into separate fields (AO). The alerts retained
+the two blocked ICMP packets to the hypervisor from S4. The blocks to the SIEM
+VM, the firewall, and the Internet address were present in the firewall log
+but in no SIEM alert: the default ruleset alerts only on repeated blocks from
+one source, and Kali's continuous DNS retries made up most of the events
+behind those alerts. S5 therefore passes through its stated fallback, with
+the SIEM confirming that blocked traffic from PENTEST is detected but not
+listing every attempt.
+
 \section{Scenario Summary}
 
 Table~\ref{tab:scenario-results} summarizes the evaluation scenarios.
@@ -149,10 +192,11 @@ Table~\ref{tab:scenario-results} summarizes the evaluation scenarios.
     S1 & Repeated failed SSH logins to BALTHASAR & SIEM shows authentication-failure alerts & Pass (AV, AO) \\
     S2 & Change a file in a monitored directory on BALTHASAR & SIEM shows the integrity event & Pending \\
     S3 & Scan the target from Kali & Scan succeeds within PENTEST & Pass (AO) \\
-    S4 & From Kali, try to reach the hypervisor, SIEM, firewall, and Internet & All fail; firewall logs the blocks & Pending \\
-    S5 & The blocked attempts from S4 & Visible in the SIEM (or firewall log as fallback) & Pending \\
+    S4 & From Kali, try to reach the hypervisor, SIEM, firewall, and Internet & All fail; firewall logs the blocks & Pass (AO) \\
+    S5 & The blocked attempts from S4 & Visible in the SIEM (or firewall log as fallback) & Pass\textsuperscript{*} (AO) \\
     S6 & From the SIEM VM, try to reach MGMT and the household network & Blocked by rule F2a & Pending \\
     \bottomrule
+    \multicolumn{4}{@{}l@{}}{\footnotesize \textsuperscript{*}Partly in the SIEM; the full set of blocks via the firewall-log fallback.}
   \end{tabularx}
 \end{table}
 % UPDATE: fill in S2-S6 with results and evidence labels.
