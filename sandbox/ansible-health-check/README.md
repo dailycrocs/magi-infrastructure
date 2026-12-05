@@ -86,5 +86,20 @@ Command (from this directory, approved by the administrator):
 (`IsADirectoryError`) before connecting to any host. The line was removed;
 logging is off by default.
 
-**Planned reuse:** run again after the hardware is moved to the rack, as a
-before-and-after check.
+### Run 2: 2026-12-05, 12:31:19 UTC (04:31 PST), agent-verified
+
+Same command, after the hardware was moved to the rack and powered back on
+(Issue #25). BALTHASAR had been up for about 2 minutes.
+
+| Check | Result |
+| --- | --- |
+| `localhost` checks (reachability, F3 isolation, web interfaces) | All assertions passed (ok=6, failed=0); individual status codes were not captured in this run's output |
+| BALTHASAR services | `pveproxy`, `pvedaemon`, `pve-cluster`, `pvestatd`, `sshd`, `chrony`, `wazuh-agent`: all `active` |
+| Failed units | None |
+| Root file system | 26.9% used (unchanged) |
+| Host facts | Debian 13, kernel `7.0.14-32-pve` (unchanged), up 2 min |
+| Recap | `balthasar` ok=7, `localhost` ok=6; **changed=0**, unreachable=0, failed=0 on both |
+| Run time | Not measured |
+
+**Comparison with run 1:** identical results; the rack move changed nothing
+the health check observes.
