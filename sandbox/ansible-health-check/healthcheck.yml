@@ -8,7 +8,7 @@
 # systemd, user, ...) is used.
 #
 # Run (after administrator approval):
-#   SSH_AUTH_SOCK=~/.ssh/agent/magi.sock ansible-playbook healthcheck.yml --check --diff
+#   SSH_AUTH_SOCK=~/.ssh/magi-agent.sock ansible-playbook healthcheck.yml --check --diff
 
 - name: Control-node checks (reachability and isolation from MGMT)
   hosts: localhost
