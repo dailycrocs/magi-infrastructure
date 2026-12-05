@@ -325,11 +325,11 @@ restore `ossec.conf.pre-w4` and restart the manager.
 | Stage | Step | Result | Source |
 | --- | --- | --- | --- |
 | K | ISO version and verified SHA-256 | Kali 2026.3 installer, `db9cbed33edb45727d16911813c2434fcd1419585007884153be22a03b30ec2f`. `SHA256SUMS` signature good from key `827C 8569 F251 8CC6 77FE CA1A ED65 462E C8D5 E4C5`; Proxmox download ended "checksum verified … TASK OK"; `sha256sum` on BALTHASAR matches (2026-12-04) | Fingerprint compared with kali.org by administrator; signature and on-host hash agent-verified; TASK OK administrator-observed |
-| K | VM 661 created (Confirm tab reviewed) | | |
-| K | Installation; ping to `10.10.66.1` fails | | |
+| K | VM 661 created (Confirm tab reviewed) | Confirm tab matched the runbook, including `net0: virtio,bridge=vmbr0,tag=66` with no firewall flag; ISO detached after installation (2026-12-04) | Administrator screenshot reviewed by agent |
+| K | Installation; ping to `10.10.66.1` fails | Kali 2026.3 (Xfce, default tools) installed from the ISO; `eth0` `10.10.66.10/24`; `ping -c 3 10.10.66.1`: 0 of 3 received (2026-12-04) | Administrator-observed (screenshot) |
 | T | Zip MD5 matches SourceForge; SHA-256 (self-recorded) | `md5sum -c`: OK; 865,084,584 bytes; SHA-256 `2ae8788e95273eee87bd379a250d86ec52f286fa7fe84773a3a8f6524085a1ff` (2026-12-04; first mirror timed out, downloaded from the `phoenixnap` mirror) | Administrator-observed; SHA-256 pasted by the administrator |
-| T | VM 662 `qm config` reviewed | | |
-| T | Static address; ping from Kali succeeds | | |
+| T | VM 662 `qm config` reviewed | `ide0` 8G on local-lvm, `boot: order=ide0`, `net0` E1000 on vmbr0 with `tag=66`, `memory: 1024`, `cores: 1`, no unused disk (2026-12-04) | Administrator screenshot reviewed by agent |
+| T | Static address; ping from Kali succeeds | `eth0` `10.10.66.20/24`, no gateway; from Kali `ping -c 3 10.10.66.20`: 3 of 3 received, about 0.4 ms, TTL 64. From WSL (MGMT) `ping -c 3 10.10.66.20`: 0 of 3 received; because the target has no gateway, attribution to F3 awaits the OPNsense firewall log (2026-12-04) | Kali and target: administrator-observed (screenshots); WSL ping: agent-verified |
 | W4 | `remoted` listening on UDP 514 | | |
 | W4 | Packets from `10.10.20.1` received | | |
 | W4 | Filterlog events decoded (yes/no) | | |
