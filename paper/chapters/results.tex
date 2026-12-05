@@ -94,7 +94,7 @@ BALTHASAR, then modified, then deleted, and a file-integrity scan was
 triggered from the SIEM after each step instead of waiting for the default
 12-hour schedule. Wazuh raised rule 554, \emph{File added to the system}
 (level 5), rule 550, \emph{Integrity checksum changed} (level 7), and rule
-553, \emph{File deleted} (level 7) (AO). The modification alert arrived 24\,s
+553, \emph{File deleted} (level 7) (Figure~\ref{fig:s2-fim}) (AO). The modification alert arrived 24\,s
 after the change and reported the file's size and its MD5, SHA-1, and
 SHA-256 hashes before and after; the sizes and hashes matched an independent
 recomputation of the same contents (AV). Wazuh mapped the alert to MITRE
@@ -102,6 +102,14 @@ ATT\&CK technique T1565.001 (Stored Data Manipulation), NIST SP 800-53
 control SI-7, and PCI DSS requirement 11.5. Without a triggered scan,
 detection would depend on the scan interval, which is a limitation for
 real-time monitoring.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.8\textwidth,trim={0 0 0 146bp},clip]{figures/s2-fim-alerts.png}
+  \caption{Scenario S2 in the Wazuh dashboard: file added (rule 554), modified
+  (550), and deleted (553) on BALTHASAR (5 Dec 2026, PST).}
+  \label{fig:s2-fim}
+\end{figure}
 
 \paragraph{Firewall logs in the SIEM (W4).} After MELCHIOR was configured to
 send its packet-filter log to the SIEM over syslog (UDP~514), a packet
@@ -127,7 +135,7 @@ results of S4 the deciding control.
 \begin{table}[!htb]
   \centering
   \caption{Open TCP ports on the target found by the S3 scan
-  (\texttt{nmap -sV --top-ports 100}, 5 Dec 2026).}
+  (\texttt{nmap -sV -{}-top-ports 100}, 5 Dec 2026).}
   \label{tab:s3-scan}
   \small
   \begin{tabular}{@{}r l l @{\hspace{2em}} r l l@{}}
@@ -153,7 +161,7 @@ connection was attempted to the firewall's web interface. Every attempt
 failed: no echo request received a reply, and the HTTPS client timed out
 after 5\,s (AO). The firewall log, filtered on the Kali VM's address, recorded
 each attempt as blocked on the PENTEST interface by the default-deny rule
-(Table~\ref{tab:s4-blocks}) (AO). The five entries for the single HTTPS
+(Table~\ref{tab:s4-blocks}, Figure~\ref{fig:s4-blocks}) (AO). The five entries for the single HTTPS
 attempt share one source port; they are the client's retransmitted
 connection requests, each dropped. Kali's DNS queries to its own gateway were
 blocked in the same way, so the VM cannot resolve names or reach any service
@@ -178,6 +186,15 @@ outside its VLAN.
     \textsuperscript{b}One connection attempt with retransmissions.}
   \end{tabular}
 \end{table}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\textwidth,trim={197bp 0 11bp 49bp},clip]{figures/s4-firewall-blocks.png}
+  \caption{Scenario S4 in MELCHIOR's firewall log, filtered on the Kali VM and
+  ICMP: every echo request to the hypervisor, the SIEM VM, and the Internet is
+  blocked on the PENTEST interface.}
+  \label{fig:s4-blocks}
+\end{figure}
 
 \paragraph{Scenario S5.} The SIEM raised rule 87702 for the Kali VM five
 times between 01:03 and 01:19, with the source address, destination, action,
