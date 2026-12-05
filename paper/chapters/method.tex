@@ -72,10 +72,9 @@ OptiPlex has a single Ethernet interface, which shaped the network design.
 
 The network is divided into VLANs by purpose and trust
 (Table~\ref{tab:vlans}).
-% CITE: S1, S7 (segmentation and firewall guidance).
 Each internal VLAN has a \texttt{/24} subnet whose third octet is the VLAN
 ID, with MELCHIOR as gateway (\texttt{.1}). Traffic between VLANs is denied
-by default. PENTEST, the least trusted segment, may not initiate connections
+by default, as firewall guidance recommends~\cite{nist80041r1}. PENTEST, the least trusted segment, may not initiate connections
 to any other VLAN or the Internet, and MGMT may not reach PENTEST; testing
 systems are operated only through the hypervisor console.
 
@@ -193,7 +192,7 @@ Installation media were verified against published checksums, by signature
 where available, and snapshots were taken before major installations. The
 virtual machines (Table~\ref{tab:vms}) use 12 of BALTHASAR's 16\,GB of
 memory.
-% CITE: S5, V3.
+% CITE: V3 (vendor documentation, not yet in the bibliography).
 
 \begin{table}[!htb]
   \centering
@@ -216,7 +215,7 @@ memory.
 Wazuh was chosen as the SIEM because it is open source, combines log
 analysis, intrusion detection, file integrity monitoring, and configuration
 assessment, and runs as a single all-in-one VM at this scale.
-% CITE: S11, S12, V1.
+% CITE: V1 (vendor documentation, not yet in the bibliography).
 Wazuh~4.14 was installed with the vendor's assistant on Ubuntu Server 24.04
 LTS, sized for up to 25 agents. An agent on BALTHASAR, installed from a
 single package so that it is never upgraded automatically, collects
@@ -237,7 +236,7 @@ access, both with static addresses; the target has no default gateway. The
 target runs on emulated legacy hardware (IDE disk, E1000 adapter), and
 because its default credentials are public it must never leave PENTEST. Both
 are operated only through the Proxmox console.
-% CITE: S4, V5, V6.
+% CITE: V5, V6 (vendor documentation, not yet in the bibliography).
 
 \section{Administrative Access and Automation}
 
@@ -263,5 +262,5 @@ file integrity monitoring (S2), testing within PENTEST (S3), blocked attempts
 to leave PENTEST (S4) and their visibility in the SIEM (S5), and blocked
 connections from INFRA to internal networks (S6). Each change was also
 followed by checks that permitted traffic still worked and blocked traffic
-was still blocked.
-% CITE: S4 (security testing methodology).
+was still blocked, and all testing was confined to systems built for it, as
+NIST testing guidance recommends~\cite{nist800115}.
