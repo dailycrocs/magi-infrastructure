@@ -244,9 +244,44 @@ Table~\ref{tab:scenario-results} summarizes the evaluation scenarios.
 
 \section{Automation}
 
-% UPDATE: report the read-only Ansible health check: hosts and checks
-% covered, check-mode result, and run time.
-The read-only health check is reported here once it has been run.
+A read-only Ansible playbook, run in check mode from the administrator
+workstation, replaced the manual round of checks used during implementation
+(Table~\ref{tab:healthcheck}). On its first run it confirmed that all four
+management-reachable systems replied, that MELCHIOR's PENTEST address did not
+(rule F3), that the three web interfaces answered without a login, and that
+seven required services on BALTHASAR were active, with no failed units and
+the root file system 26.9\% used (AV). Every task reported
+\texttt{changed=0}, and the run took 13.7\,s. The playbook runs as the
+unprivileged automation account without privilege escalation, so it cannot
+change system state even if a task were faulty.
+
+The first attempt failed before connecting to any host, because the
+playbook's configuration set an empty log path, which this Ansible version
+interprets as a directory. The defect was found and fixed in the sandbox
+before the successful run, which shows the value of testing new automation
+there first (Chapter~3).
+
+\begin{table}[!htb]
+  \centering
+  \caption{Read-only Ansible health check, run 1 (5 Dec 2026, check mode).}
+  \label{tab:healthcheck}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l L l@{}}
+    \toprule
+    Check & Scope & Result \\
+    \midrule
+    Reachability & MELCHIOR, switch, BALTHASAR, SIEM VM (ICMP from MGMT) & 4 of 4 OK \\
+    Isolation & MELCHIOR's PENTEST address (rule F3) & No reply, as required \\
+    Web interfaces & OPNsense, Proxmox VE, Wazuh dashboard (status only) & 200, 200, 302 \\
+    Services & Seven Proxmox, SSH, time, and Wazuh agent services & All active \\
+    Failed units & BALTHASAR & None \\
+    Disk & BALTHASAR root file system (limit 85\%) & 26.9\% used \\
+    \midrule
+    Recap & 13 tasks on two hosts & changed=0, failed=0; 13.7\,s \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+% UPDATE: run 2 after the hardware is moved to the rack (before-and-after).
 
 \section{Governance}
 
