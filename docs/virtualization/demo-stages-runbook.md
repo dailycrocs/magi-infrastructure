@@ -135,10 +135,21 @@ Official sources, as linked from Rapid7's Metasploitable 2 documentation:
 <https://sourceforge.net/projects/metasploitable/files/Metasploitable2/>.
 The file is `metasploitable-linux-2.0.0.zip`, 865.1 MB, dated 2019-08-19.
 
-**No official checksum is published.** SourceForge shows none, and Rapid7's
-page lists none. Mitigation: download only from the official SourceForge
-project over HTTPS, record our own SHA-256 so later use can be checked
-against it, and run the image only in PENTEST, which has no route anywhere.
+**Only a weak checksum is published.** Rapid7's page lists none, and
+there is no signature. SourceForge publishes an MD5 for the file in the
+project's file feed (`https://sourceforge.net/projects/metasploitable/rss?path=/`),
+retrieved 2026-12-04:
+
+```
+abb0a95bd4422397ed235a7284e2ed7f  metasploitable-linux-2.0.0.zip
+```
+
+This MD5 detects a corrupted or truncated download. It does **not**
+establish authenticity: it is unsigned, served by the same host as the file,
+and MD5 is not collision-resistant. Mitigation: download only from the
+official SourceForge project over HTTPS, check the MD5, record our own
+SHA-256 so later use can be checked against it, and run the image only in
+PENTEST, which has no route anywhere.
 
 In the BALTHASAR shell (Proxmox web interface → balthasar → Shell, root):
 
@@ -146,10 +157,13 @@ In the BALTHASAR shell (Proxmox web interface → balthasar → Shell, root):
 mkdir -p /root/msf2 && cd /root/msf2 && \
 wget -O metasploitable-linux-2.0.0.zip \
   'https://sourceforge.net/projects/metasploitable/files/Metasploitable2/metasploitable-linux-2.0.0.zip/download' && \
+echo 'abb0a95bd4422397ed235a7284e2ed7f  metasploitable-linux-2.0.0.zip' | md5sum -c - && \
 sha256sum metasploitable-linux-2.0.0.zip
 ```
 
-Record the printed SHA-256 in the results table. **Extract without
+Expected result: `metasploitable-linux-2.0.0.zip: OK`, followed by the
+SHA-256. If `md5sum` reports `FAILED`, stop: do not extract or use the file.
+Record the MD5 result and the printed SHA-256 in the results table. **Extract without
 installing new packages:** Proxmox does not ship `unzip`, but Python 3 is
 present.
 
@@ -313,7 +327,7 @@ restore `ossec.conf.pre-w4` and restart the manager.
 | K | ISO version and verified SHA-256 | | |
 | K | VM 661 created (Confirm tab reviewed) | | |
 | K | Installation; ping to `10.10.66.1` fails | | |
-| T | Zip SHA-256 (self-recorded) | | |
+| T | Zip MD5 matches SourceForge; SHA-256 (self-recorded) | | |
 | T | VM 662 `qm config` reviewed | | |
 | T | Static address; ping from Kali succeeds | | |
 | W4 | `remoted` listening on UDP 514 | | |
