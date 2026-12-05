@@ -23,6 +23,15 @@ note in this directory using the suggested format in `README.md`.
 | Related work: open-source SIEM evaluations | S12, S11 |
 | Method (product facts) | V1–V7 |
 
+## Administrator Review (2026-12-05)
+
+The administrator reviewed the shortlisted sources on 2026-12-05 and decided
+that all eight should be used. The checkboxes below could not be ticked in
+the administrator's viewer, so the decision is recorded here. Citation
+details were then confirmed against Crossref and added to
+`paper/bib/references.bib`: S1, S2, S4, S5, S9, S10, S11, and S12. The
+deferred sources (S3, S6, S7, S8) await a decision.
+
 ## Review Shortlist (Proposed 2026-12-04)
 
 The Related Work chapter has a budget of about two pages, so the following
@@ -153,7 +162,7 @@ the Method chapter and does not need full review notes.
 
 ### S12. Cybersecurity on a budget: Evaluating security and performance of open-source SIEM solutions for SMEs
 
-- Authors: J. Manzoor, A. Waleed, A. F. Jamali, A. Masood (surnames and initials confirmed in PubMed, 2026-12-04; take full given names from the article page)
+- Authors: Jawad Manzoor, Abdul Waleed, Abdul Fareed Jamali, Ammar Masood (confirmed in Crossref, 2026-12-05)
 - Year: 2024
 - Journal: PLoS ONE, vol. 19, no. 3, article e0301183 (PMID 38547149)
 - Open access: https://pmc.ncbi.nlm.nih.gov/articles/PMC10977669/
