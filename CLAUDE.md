@@ -44,8 +44,8 @@ Keep this table consistent with `docs/hardware/inventory.md`.
 | Host | Role | Planned management address | Status |
 | --- | --- | --- | --- |
 | MELCHIOR | OPNsense firewall/router, router-on-a-stick on `re0` | `10.10.10.1` | Live; preserve all functional configuration |
-| SG2210P | Layer 2 managed PoE+ switch | `10.10.10.2` | Live; preserve all functional configuration |
-| BALTHASAR | Primary Proxmox VE host | `10.10.10.11` | Proxmox VE 9.3.1 installed; baseline verification in progress (Issue #19); no Internet uplink yet |
+| SG2210P | Layer 2 managed PoE+ switch | `10.10.10.2` | Live; managed at `10.10.10.2`, break-glass on port 8 (`192.168.0.1`, VLAN 1); preserve all functional configuration |
+| BALTHASAR | Primary Proxmox VE host | `10.10.10.11` | Proxmox VE 9.3.1 installed; baseline documented under Issue #19; Internet access through MELCHIOR |
 | CASPER | Secondary Proxmox VE host | `10.10.10.12` | Unavailable: missing power adapter |
 | DOGMA | Proposed Debian management and automation node | `10.10.10.13` | Pending hardware assessment |
 | ADAM / LILITH | Primary / secondary Pi-hole DNS | `10.10.20.11` / `10.10.20.12` | Awaiting PoE+ HATs |
