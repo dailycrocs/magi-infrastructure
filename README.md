@@ -79,11 +79,16 @@ administrative access.
 
 Under Issue #15, the router-on-a-stick VLAN design is live on MELCHIOR and
 the SG2210P, the switch is managed at `10.10.10.2` on the MGMT VLAN, and MAGI
-reaches the Internet through the ISP gateway (double NAT). Firewall rules
-beyond the default MGMT access are not yet implemented.
+reaches the Internet through the ISP gateway (double NAT).
 
-Proxmox VE has been installed on BALTHASAR, and its baseline access and
-storage are being verified (Issue #19).
+Proxmox VE 9.3.1 is installed on BALTHASAR with a VLAN-aware bridge, and its
+baseline is documented (Issue #19).
+
+Under Issue #22, the demonstration environment is deployed: firewall rules
+F1a–F3 isolate INFRA and PENTEST, a Wazuh SIEM runs on INFRA and receives
+MELCHIOR's firewall log, and Kali Linux and Metasploitable 2 run on PENTEST.
+Evaluation scenarios S1–S6 pass; see
+[`docs/virtualization/demo-vms-plan.md`](docs/virtualization/demo-vms-plan.md).
 
 Project work is tracked through GitHub milestones and issues. Each substantial
 task is developed on its own branch and reviewed before being merged into
