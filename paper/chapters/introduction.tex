@@ -3,27 +3,25 @@
 % Draft 2 (2026-12-05), condensed. Sources: notes/research-question.md, README.md.
 % Citations are pending administrator review ("% CITE:" markers).
 
-Hands-on practice is central to learning cybersecurity. Concepts such as
-network segmentation, firewall policy, centralized logging, and penetration
-testing are easy to describe but difficult to understand without building,
-breaking, and repairing real systems. Universities and companies address this
+Concepts such as network segmentation, firewall policy, centralized logging,
+and penetration testing are easy to describe but hard to understand without
+building, breaking, and repairing real systems. Universities and companies address this
 need with cyber ranges and virtual laboratories, but these environments are
 usually large, institutionally operated, and designed for many users.
 % CITE: S9, S10 (cyber range reviews).
-Individual learners who build their own laboratories, commonly called
-homelabs, face a different problem: they must design, secure, and maintain
-the entire environment themselves, often with second-hand hardware and
-limited time. A homelab that grows without structure can become insecure or
-unmanageable, and one that is never evaluated gives little assurance that its
-security controls actually work.
+Individual learners who build their own laboratories, or homelabs, must
+design, secure, and maintain the whole environment themselves, often with
+second-hand hardware. A homelab that grows without structure can become
+insecure or unmanageable, and one that is never evaluated gives little
+assurance that its controls work.
 
-This project, MAGI (Modular Automated Grid Infrastructure), investigates how
-such an environment can be built deliberately and evaluated honestly. MAGI is
-a cybersecurity homelab assembled from three repurposed small-form-factor
-computers, a managed switch, and open-source software. It combines a firewall
-that segments the network into isolated VLANs, a virtualization host,
-a security information and event management (SIEM) system, an isolated
-penetration-testing environment, and selected automation.
+MAGI (Modular Automated Grid Infrastructure) investigates how such an
+environment can be built deliberately and evaluated honestly. It is a
+cybersecurity homelab built from repurposed small-form-factor computers, a
+managed switch, and open-source software: a firewall that segments the
+network into VLANs, a virtualization host, a security information and event
+management (SIEM) system, an isolated penetration-testing environment, and
+selected automation.
 
 \section{Research Question}
 
@@ -36,14 +34,12 @@ monitoring, secure remote administration, isolated security testing, and
 selective automation while remaining manageable by a single administrator?}
 \end{quote}
 
-The emphasis on a single administrator is deliberate. Every design choice in
-MAGI is judged not only by whether it is secure, but also by whether one
-person can understand, operate, and recover it.
+Every design choice is therefore judged not only by whether it is secure,
+but also by whether one person can understand, operate, and recover it.
 
 \section{Objectives}
 
-The design is organized around four objectives, which also give the project
-its working title:
+The design is organized around four objectives:
 
 \begin{description}
   \item[Monitoring] Centralized visibility into the health and security of
@@ -65,10 +61,8 @@ that purpose inside the isolated segment, and human review of
 security-sensitive actions is kept, not automated away.
 
 The project contributes (1) a documented, reproducible design for a segmented
-security homelab on low-cost hardware with one network interface per host;
-(2) an evaluation of that design through predefined scenarios, with each
-result labeled by how it was verified, including the failures encountered and
-how they were resolved; and (3) a report on a governance workflow in which an
-AI coding agent assisted with documentation, planning, and read-only
-verification, while every live change required the administrator's explicit
-approval.
+homelab on low-cost hardware with one network interface per host; (2) a
+scenario-based evaluation with every result labeled by how it was verified,
+including the failures encountered; and (3) a report on a workflow in which
+an AI agent assisted with documentation and read-only verification while
+every live change required the administrator's approval.
