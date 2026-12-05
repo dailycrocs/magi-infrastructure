@@ -45,14 +45,15 @@ OPNsense has been selected as the firewall platform. See the
 [firewall platform decision](../network/firewall-platform.md) and the
 [installation record](../network/melchior-opnsense-install.md).
 
-Configuration performed after the installation, including work under
-Issue #15, may not yet be reflected in the repository.
+The VLAN interfaces, WAN, and outbound NAT configured under Issue #15 are
+recorded in the [router-on-a-stick record](../network/router-on-a-stick.md).
+Firewall rules, DNS, and DHCP details are not yet fully documented.
 
 ---
 
 ## BALTHASAR
 
-**Status:** Inspected; operational with BIOS/RTC warning
+**Status:** Proxmox VE 9.3.1 installed (Issue #19); baseline verification in progress; BIOS/RTC warning not rechecked
 
 | Component | Information |
 | --- | --- |
@@ -71,13 +72,15 @@ Issue #15, may not yet be reflected in the repository.
 | BIOS Version | 1.7.1 |
 | Intel VT-x | Enabled |
 | Intel VT-d | Enabled |
-| Current Operating System | Proxmox VE |
-| Current OS Access | Pre-existing installation; credentials unknown |
-| Condition | Powers on and boots successfully; no visible damage observed |
-| Known Limitations / Issues | BIOS reports time-of-day not set and invalid configuration information; system clock reset to an incorrect date, suggesting the RTC/CMOS battery may need replacement |
+| Current Operating System | Proxmox VE 9.3.1 on the 250 GB SATA SSD (ext4), freshly installed by the administrator under Issue #19; previous installation replaced. The old volume group `pve-OLD-907B2336` remains on the M.2 SSD, unchanged. |
+| Current OS Access | Root password set during installation; not recorded in the repository. Web interface and SSH reachable at `10.10.10.11`. |
+| Condition | Powers on and boots successfully; no visible damage observed; SMART health passed on both drives (administrator-observed) |
+| Known Limitations / Issues | BIOS reports time-of-day not set and invalid configuration information; system clock reset to an incorrect date, suggesting the RTC/CMOS battery may need replacement (observed at initial inspection; not rechecked since the Proxmox installation) |
 | Preliminary Role | Primary Proxmox virtualization host |
 
 BALTHASAR is planned as the primary Proxmox virtualization host for MAGI.
+Installation and baseline verification are recorded in the
+[BALTHASAR installation record](../virtualization/balthasar-proxmox-install.md).
 
 The system will provide capacity for infrastructure virtual machines and
 services. The BIOS/RTC issue should be addressed before the system is placed
@@ -209,7 +212,7 @@ through Ethernet and support future NVMe storage.
 
 ## TP-Link Omada SG2210P
 
-**Status:** Acquired
+**Status:** Operational; VLANs configured and managed at `10.10.10.2` (Issue #15)
 
 | Component | Information |
 | --- | --- |
@@ -219,7 +222,13 @@ through Ethernet and support future NVMe storage.
 | Type | 10-Port Gigabit PoE+ Managed Switch |
 | Managed | Yes |
 | PoE | PoE+ |
-| Preliminary Role | Central managed network switch for MAGI |
+| Hardware Version | 5.30 |
+| Firmware Version | 5.30.0 Build 20251203 Rel.69581 |
+| Management Mode | Standalone (no Omada controller) |
+| Management Access | Web interface at `10.10.10.2` (MGMT VLAN); break-glass at `192.168.0.1` on port 8 (VLAN 1) |
+| Console Port | None |
+| Known Limitations / Issues | No console port, so recovery depends on in-band access; clock not set (SNTP disabled) |
+| Role | Central managed network switch for MAGI |
 
 The SG2210P will serve as the central physical network connection point for
 MAGI.
@@ -228,8 +237,8 @@ The switch will support VLAN-based segmentation, trunking, port-based VLAN
 assignment, network monitoring, and PoE+ power for compatible devices such as
 ADAM and LILITH.
 
-Detailed VLAN and port configuration will be defined as part of the MAGI
-network design.
+The live VLAN, port, and management configuration is recorded in the
+[router-on-a-stick record](../network/router-on-a-stick.md).
 
 ---
 
