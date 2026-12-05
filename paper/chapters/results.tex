@@ -89,6 +89,50 @@ trying to get access to the system} (level 10) (AO). The time from attack to
 alert was under one second, and the alerts identified the source address and
 the target user.
 
+\paragraph{Firewall logs in the SIEM (W4).} After MELCHIOR was configured to
+send its packet-filter log to the SIEM over syslog (UDP~514), a packet
+capture on the SIEM VM showed messages arriving from MELCHIOR's INFRA address
+with no drops (AO). Wazuh's built-in pfSense decoder parsed OPNsense's
+\texttt{filterlog} format without modification: repeated blocked DNS queries
+from the Kali VM raised rule 87702, \emph{Multiple pfSense firewall blocks
+events from same source} (level 10) (AO). Single blocked packets did not
+raise an alert at the configured alert threshold, so the SIEM reports
+repeated blocks from one source rather than every dropped packet.
+
+\section{Penetration-Testing Isolation}
+
+\paragraph{Scenario S3.} From the Kali VM (\texttt{10.10.66.10}), an Nmap
+7.99 service scan of the 100 most common TCP ports on the Metasploitable~2
+target (\texttt{10.10.66.20}) completed in 15.9\,s at 0.98\,ms latency (AO).
+It found 18 open ports and 82 closed (Table~\ref{tab:s3-scan}). The services
+include versions with well-known vulnerabilities, such as vsftpd~2.3.4,
+Samba~3.x, and an unauthenticated rlogin/rsh service. The attacker therefore
+reaches a large attack surface inside PENTEST, which makes the isolation
+results of S4 the deciding control.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Open TCP ports on the target found by the S3 scan
+  (\texttt{nmap -sV --top-ports 100}, 5 Dec 2026).}
+  \label{tab:s3-scan}
+  \small
+  \begin{tabular}{@{}r l l @{\hspace{2em}} r l l@{}}
+    \toprule
+    Port & Service & Version & Port & Service & Version \\
+    \midrule
+    21   & ftp         & vsftpd 2.3.4         & 513  & login      & rlogind \\
+    22   & ssh         & OpenSSH 4.7p1        & 514  & shell      & Netkit rshd \\
+    23   & telnet      & Linux telnetd        & 2049 & nfs        & 2--4 (RPC) \\
+    25   & smtp        & Postfix smtpd        & 2121 & ftp        & ProFTPD 1.3.1 \\
+    53   & domain      & ISC BIND 9.4.2       & 3306 & mysql      & MySQL 5.0.51a \\
+    80   & http        & Apache 2.2.8         & 5432 & postgresql & PostgreSQL 8.3 \\
+    111  & rpcbind     & 2 (RPC)              & 5900 & vnc        & VNC 3.3 \\
+    139  & netbios-ssn & Samba 3.x--4.x       & 6000 & X11        & (access denied) \\
+    445  & netbios-ssn & Samba 3.x--4.x       & 8009 & ajp13      & Apache JServ 1.3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \section{Scenario Summary}
 
 Table~\ref{tab:scenario-results} summarizes the evaluation scenarios.
@@ -104,7 +148,7 @@ Table~\ref{tab:scenario-results} summarizes the evaluation scenarios.
     \midrule
     S1 & Repeated failed SSH logins to BALTHASAR & SIEM shows authentication-failure alerts & Pass (AV, AO) \\
     S2 & Change a file in a monitored directory on BALTHASAR & SIEM shows the integrity event & Pending \\
-    S3 & Scan the target from Kali & Scan succeeds within PENTEST & Pending \\
+    S3 & Scan the target from Kali & Scan succeeds within PENTEST & Pass (AO) \\
     S4 & From Kali, try to reach the hypervisor, SIEM, firewall, and Internet & All fail; firewall logs the blocks & Pending \\
     S5 & The blocked attempts from S4 & Visible in the SIEM (or firewall log as fallback) & Pending \\
     S6 & From the SIEM VM, try to reach MGMT and the household network & Blocked by rule F2a & Pending \\
