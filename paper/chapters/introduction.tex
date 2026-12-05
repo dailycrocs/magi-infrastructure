@@ -1,6 +1,6 @@
 % MAGI Infrastructure - Introduction
 %
-% Draft 1 (2026-12-04). Sources: notes/research-question.md, README.md.
+% Draft 2 (2026-12-05), condensed. Sources: notes/research-question.md, README.md.
 % Citations are pending administrator review ("% CITE:" markers).
 
 Hands-on practice is central to learning cybersecurity. Concepts such as
@@ -56,38 +56,19 @@ its working title:
   penetration-testing environment that cannot reach the rest of the network.
 \end{description}
 
-\section{Scope}
+\section{Scope and Contributions}
 
-MAGI is a small laboratory operated by one person; it is not a replica of an
-enterprise network. The initial deployment uses two of the three available
-computers: one as the firewall and one as the virtualization host. All
-security testing is confined to systems created for that purpose inside the
-isolated segment, and no system outside MAGI is tested. The project does not
-attempt to automate security decisions or to remove human review from
-security-sensitive actions; on the contrary, keeping the administrator in
-control is one of its goals.
+MAGI is a small laboratory operated by one person, not a replica of an
+enterprise network. The initial deployment uses two computers, a firewall and
+a virtualization host. Security testing is confined to systems created for
+that purpose inside the isolated segment, and human review of
+security-sensitive actions is kept, not automated away.
 
-\section{Contributions}
-
-The project makes three contributions:
-
-\begin{enumerate}
-  \item A documented, reproducible design for a segmented security homelab
-  on low-cost hardware with a single network interface per host, including
-  the network, firewall, virtualization, and monitoring architecture.
-  \item An evaluation of that design through predefined scenarios, with each
-  result labeled by how it was verified, and an honest account of the
-  failures encountered during implementation and how they were resolved.
-  \item A governance workflow in which an AI coding agent assisted with
-  documentation, planning, and read-only verification, while every live
-  change required the administrator's explicit approval. The project reports
-  how this workflow performed in practice.
-\end{enumerate}
-
-\section{Organization}
-
-Chapter~2 reviews background on segmentation, firewalls, virtualization,
-security monitoring, and cyber ranges. Chapter~3 describes the design and
-implementation method. Chapter~4 presents the results of the evaluation.
-Chapter~5 discusses the findings, the problems encountered, and the
-limitations, and Chapter~6 concludes with future work.
+The project contributes (1) a documented, reproducible design for a segmented
+security homelab on low-cost hardware with one network interface per host;
+(2) an evaluation of that design through predefined scenarios, with each
+result labeled by how it was verified, including the failures encountered and
+how they were resolved; and (3) a report on a governance workflow in which an
+AI coding agent assisted with documentation, planning, and read-only
+verification, while every live change required the administrator's explicit
+approval.
