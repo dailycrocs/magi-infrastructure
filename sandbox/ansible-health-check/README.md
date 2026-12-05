@@ -1,8 +1,8 @@
 # Experiment: Read-Only Ansible Health Check
 
-**Status: written, not yet run.** Prepared by the AI agent on 2026-12-04 for
-the Automation objective (Issue #22 demonstration). It has not been executed
-against any MAGI system. Ansible is not yet installed on the control node.
+**Status: first run passed on 2026-12-05.** Prepared by the AI agent on
+2026-12-04 for the Automation objective (Issue #22 demonstration) and run in
+check mode with administrator approval; see the results at the end.
 
 ## What Is Being Tested
 
@@ -43,14 +43,17 @@ treated as a guarantee:
 
 Each step requires administrator approval.
 
-1. Install Ansible on the control node (WSL), for example
-   `pipx install ansible-core`. This is a package installation on the
-   workstation.
+1. Install Ansible on the control node (WSL). On 2026-12-05 the
+   administrator installed Ubuntu 22.04's package with
+   `sudo apt install ansible-core` (ansible-core 2.12.0, Python 3.10.12);
+   `pip` and `venv` are not available on this WSL installation.
 2. Load the MAGI key:
-   `SSH_AUTH_SOCK=~/.ssh/agent/magi.sock ssh-add -t 4h ~/.ssh/magi_ed25519`
+   `ssh-agent -a ~/.ssh/magi-agent.sock`, then
+   `SSH_AUTH_SOCK=~/.ssh/magi-agent.sock ssh-add ~/.ssh/magi_ed25519`
+   (in the administrator's own terminal)
 3. From this directory:
    ```sh
-   SSH_AUTH_SOCK=~/.ssh/agent/magi.sock ansible-playbook healthcheck.yml --check --diff
+   SSH_AUTH_SOCK=~/.ssh/magi-agent.sock ansible-playbook healthcheck.yml --check --diff
    ```
 4. Expected: every assertion reports success, and no task reports
    `changed`.
@@ -60,5 +63,28 @@ before the BALTHASAR play. Fix the reported problem and run it again.
 
 ## What the Experiment Demonstrated
 
-To be filled in after the first approved run. Record the result, the run
-time, and whether any task reported `changed`, which would be a defect.
+### Run 1: 2026-12-05, 10:04:54 UTC (02:04 PST), agent-verified
+
+Command (from this directory, approved by the administrator):
+`SSH_AUTH_SOCK=~/.ssh/magi-agent.sock ansible-playbook healthcheck.yml --check --diff`
+
+| Check | Result |
+| --- | --- |
+| Reachability | MELCHIOR, SG2210P, BALTHASAR, `wazuh`: all OK |
+| Isolation | `10.10.66.1`: no reply, so F3 holds |
+| Web interfaces | OPNsense 200, Proxmox 200, Wazuh dashboard 302 (redirect to login) |
+| BALTHASAR services | `pveproxy`, `pvedaemon`, `pve-cluster`, `pvestatd`, `sshd`, `chrony`, `wazuh-agent`: all `active` |
+| Failed units | None |
+| Root file system | 26.9% used (limit 85%) |
+| Host facts | Debian 13, kernel `7.0.14-32-pve`, up 1 day 3:10 |
+| Recap | `balthasar` ok=7, `localhost` ok=6; **changed=0**, unreachable=0, failed=0 on both |
+| Run time | 13.7 s wall clock |
+
+**Defect found and fixed before the successful run:** `ansible.cfg` contained
+`log_path =` with an empty value, intended to mean "no log file". Ansible
+2.12 interprets it as the current directory and aborts at start-up
+(`IsADirectoryError`) before connecting to any host. The line was removed;
+logging is off by default.
+
+**Planned reuse:** run again after the hardware is moved to the rack, as a
+before-and-after check.
