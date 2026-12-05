@@ -1,9 +1,8 @@
 % MAGI Infrastructure - Discussion
 %
 % Draft 2 (2026-12-05): condensed to fit the page budget and updated with
-% scenarios S2-S6, stage W4, and the Ansible health check. "% ADMIN:" marks
-% places where the administrator's own reflections should be added. "% CITE:"
-% marks places that need a reviewed source.
+% scenarios S2-S6, stage W4, and the Ansible health check. The administrator's
+% reflections (2026-12-05) are included in their own words, lightly edited.
 
 \section{Objectives Revisited}
 
@@ -44,9 +43,10 @@ VLAN~10, the switch, whose only management interface was still on VLAN~1,
 became unreachable while it continued to forward traffic. The switch has no
 console port, and a factory reset would have erased the working VLANs.
 Management was recovered through the one port still in VLAN~1, which was then
-kept as a documented break-glass path. On devices without a console, the
-management path needs as much design as the data path.
-% ADMIN: describe how this felt and what you would do differently.
+kept as a documented break-glass path. For the administrator, the moment the
+switch disappeared felt like a large amount of work had been wasted; in
+hindsight it was one of the most useful lessons of the project. Next time,
+the management VLAN would be set up first, before any other VLAN.
 
 \paragraph{Firewall freeze.} The most serious problem was a driver, not a
 configuration error. FreeBSD's driver for MELCHIOR's Realtek interface logged
@@ -82,14 +82,21 @@ were caught before they changed anything, because the agent could not act
 beyond read-only checks without approval. The cost was speed: every live
 change waited for the administrator, and the agent depended on screenshots
 for anything physical.
-% ADMIN: add your own assessment of the AI-assisted workflow.
+
+In the administrator's assessment, the benefits clearly outweighed these
+costs. Work done earlier without an agent had progressed much more slowly.
+With it, the administrator's role became closer to that of a program
+manager, reviewing and approving the agent's work and process, and the
+approval step turned the agent's mistakes into review opportunities rather
+than failures. The agent also introduced concepts the administrator would
+not have considered, and the administrator judged that they learned more,
+and faster, than they would have alone, and would work this way again.
 
 \section{Design Trade-offs and Limitations}
 
 Double NAT avoided changes to the household gateway but complicates future
 inbound services such as a VPN. Broad MGMT access was kept except for
 PENTEST; least-privilege MGMT rules remain future work.
-% CITE: S6 (zero trust contrast).
 The SIEM and the testing VMs share BALTHASAR, because CASPER lacks a power
 adapter, and their disks share an over-allocated thin pool on the system SSD
 (48\% used); moving VM storage to the reserved M.2 SSD is the planned fix.
