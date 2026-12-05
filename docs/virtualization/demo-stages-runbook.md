@@ -324,7 +324,7 @@ restore `ossec.conf.pre-w4` and restart the manager.
 
 | Stage | Step | Result | Source |
 | --- | --- | --- | --- |
-| K | ISO version and verified SHA-256 | | |
+| K | ISO version and verified SHA-256 | Kali 2026.3 installer, `db9cbed33edb45727d16911813c2434fcd1419585007884153be22a03b30ec2f`. `SHA256SUMS` signature good from key `827C 8569 F251 8CC6 77FE CA1A ED65 462E C8D5 E4C5`; Proxmox download ended "checksum verified … TASK OK"; `sha256sum` on BALTHASAR matches (2026-12-04) | Fingerprint compared with kali.org by administrator; signature and on-host hash agent-verified; TASK OK administrator-observed |
 | K | VM 661 created (Confirm tab reviewed) | | |
 | K | Installation; ping to `10.10.66.1` fails | | |
 | T | Zip MD5 matches SourceForge; SHA-256 (self-recorded) | | |
