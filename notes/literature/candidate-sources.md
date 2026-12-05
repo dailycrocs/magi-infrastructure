@@ -30,7 +30,8 @@ that all eight should be used. The checkboxes below could not be ticked in
 the administrator's viewer, so the decision is recorded here. Citation
 details were then confirmed against Crossref and added to
 `paper/bib/references.bib`: S1, S2, S4, S5, S9, S10, S11, and S12. The
-deferred sources (S3, S6, S7, S8) await a decision.
+deferred sources (S3, S6, S7, S8) are not used: on 2026-12-05 the
+administrator agreed to omit them because of the page budget.
 
 ## Review Shortlist (Proposed 2026-12-04)
 
