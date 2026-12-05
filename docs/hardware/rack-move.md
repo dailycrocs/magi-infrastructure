@@ -57,6 +57,12 @@ countdown is that a keypress made while waking the monitor cancelled it. Why
 the host was not reachable before the monitor was connected was **not
 determined**.
 
-**No change was made.** Open item: reboot BALTHASAR once with a monitor
-connected and without touching the keyboard, to confirm that it boots
-unattended (requires approval).
+**No change was made.**
+
+**Follow-up test (2026-12-05, AO):** the administrator ran
+`grep -n 'set timeout' /boot/grub/grub.cfg` as root, which showed a timeout of
+`5`, and rebooted BALTHASAR from Proxmox with a monitor connected, without
+touching the keyboard. No countdown was visible on the screen, but the host
+booted into Proxmox by itself, the web interface returned, and VM 201
+(`wazuh`) started at boot. **BALTHASAR boots unattended.** The earlier failure
+to come up after the rack move remains unexplained and was not repeated.
