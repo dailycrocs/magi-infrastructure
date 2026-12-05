@@ -6,8 +6,6 @@
 % docs/virtualization/demo-vms-plan.md (#22), with its verification label.
 % AO = administrator-observed, AV = agent-verified.
 %
-% "% UPDATE:" marks results still to be produced (scenarios S2-S6, stage W4,
-% Ansible health check, and the pre-demonstration stability recheck).
 
 This chapter reports the results of building and evaluating MAGI. Results
 are labeled \emph{AO} (administrator-observed) or \emph{AV} (agent-verified),
@@ -60,16 +58,14 @@ vendor driver, installed after a firmware update to OPNsense 26.7.10p2.
     \toprule
     & Stock driver (\texttt{re(4)}) & Vendor driver (\texttt{os-realtek-re}) \\
     \midrule
-    Period & 2 Dec 00:09 -- 4 Dec 03:40 & 4 Dec 03:40 -- 04:30 \\
+    Period & 2 Dec 00:09 -- 4 Dec 03:40 & 4 Dec 03:40 -- 5 Dec 04:15 (about 24.5\,h) \\
     Watchdog timeouts logged & 15; seven between 02:23 and 02:37 under load & 0 \\
-    Load in period & Package downloads by the SIEM VM installer & VM system update, Wazuh installation ($>$1\,GB), agent download \\
+    Load in period & Package downloads by the SIEM VM installer & VM system update, Wazuh installation ($>$1\,GB), scenarios S1--S6, shutdown, rack move, and cold boot \\
     Outcome & Complete freeze; power cycle required & No interruptions \\
     Source & AO (system log), AV (connectivity loss) & AO (system log), AV (connectivity) \\
     \bottomrule
   \end{tabularx}
 \end{table}
-% UPDATE: repeat the watchdog log search before the demonstration and extend
-% the "after" period.
 
 \section{Security Monitoring}
 
@@ -240,7 +236,6 @@ Table~\ref{tab:scenario-results} summarizes the evaluation scenarios.
     \multicolumn{4}{@{}l@{}}{\footnotesize \textsuperscript{*}Partly in the SIEM; the full set of blocks via the firewall-log fallback.}
   \end{tabularx}
 \end{table}
-% UPDATE: fill in S2-S6 with results and evidence labels.
 
 \section{Automation}
 
@@ -251,7 +246,9 @@ management-reachable systems replied, that MELCHIOR's PENTEST address did not
 (rule F3), that the three web interfaces answered without a login, and that
 seven required services on BALTHASAR were active, with no failed units and
 the root file system 26.9\% used (AV). Every task reported
-\texttt{changed=0}, and the run took 13.7\,s. The playbook runs as the
+\texttt{changed=0}, and the run took 13.7\,s. A second run after the hardware
+was shut down, moved into a rack, and cold-booted gave the same result on
+every check (AV), so the move changed nothing the playbook observes. The playbook runs as the
 unprivileged automation account without privilege escalation, so it cannot
 change system state even if a task were faulty.
 
@@ -281,16 +278,18 @@ automation is tested in a sandbox before it is promoted.
     \bottomrule
   \end{tabularx}
 \end{table}
-% UPDATE: run 2 after the hardware is moved to the rack (before-and-after).
 
 \section{Governance}
 
-All infrastructure work between 1 and 4 December 2026 was carried out through
-four issue branches and recorded in more than 40 commits, each approved by
-the administrator. Every connectivity-affecting change (switch management,
+All infrastructure work between 1 and 5 December 2026 was carried out through
+four issue branches and recorded in more than 50 commits, and it reached the
+main branch only through pull requests reviewed and merged by the
+administrator. Every connectivity-affecting change (switch management,
 WAN uplink, VLAN-aware bridge, firewall rules, firmware update, and driver
 change) was preceded by a backup, confirmed console access, and a runbook
-with a rollback procedure, and no change required a rollback. One governance
+with a rollback procedure, and no change required a rollback. The move
+into a rack followed the same pattern: configuration backups, a recorded
+baseline of link speeds, and a fixed shutdown and power-on order. One governance
 failure occurred: the SIEM's generated administrator password, and then its
 first replacement, appeared in screenshots shared with the AI agent. Both
 were rotated, and the final rotation used a procedure that never displayed
