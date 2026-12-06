@@ -50,7 +50,7 @@
 
 % Slightly tighter line spacing in the table of contents, so that it fits on
 % one page
-\addtocontents{toc}{\protect\setstretch{1.0}}
+\addtocontents{toc}{\protect\setstretch{0.92}}
 
 
 % start of thesis body
@@ -64,12 +64,12 @@
 \chapter{Background and Related Work}
 \input{chapters/related-work.tex}
 
-% Method
-\chapter{Method}
+% System architecture and implementation
+\chapter{System Architecture and Implementation}
 \input{chapters/method.tex}
 
-% Results
-\chapter{Results}
+% Evaluation
+\chapter{Evaluation}
 \input{chapters/results.tex}
 
 % Discussion
@@ -86,5 +86,12 @@
 
 % Print the references
 \printReferences
+
+% Appendices
+\addtocontents{toc}{\protect\setcounter{tocdepth}{0}}
+\begin{appendices}
+\chapter{Glossary}
+\input{chapters/glossary.tex}
+\end{appendices}
 
 \end{document}

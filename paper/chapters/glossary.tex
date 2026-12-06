@@ -1,0 +1,70 @@
+% MAGI Infrastructure - Glossary (Appendix)
+%
+% Draft 1 (2026-12-06), Issue #32. Defines only terms, acronyms, and names
+% used in this paper. Kept to one page; MAGI host and VLAN names are
+% defined in the tables of Chapter 3.
+
+{\small
+\setstretch{1.0}
+\raggedright
+\setlength{\multicolsep}{3pt plus 1pt}
+
+\medskip\noindent{\large\bfseries Acronyms}\par
+
+\begin{multicols}{2}
+\begin{description}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+  \item[802.1Q] IEEE standard for VLAN tagging on one link.
+  \item[AI] Artificial intelligence.
+  \item[AO] Administrator-observed result.
+  \item[AV] Agent-verified result.
+  \item[DHCP] Dynamic Host Configuration Protocol.
+  \item[DNS] Domain Name System.
+  \item[HTTPS] Encrypted HTTP (over TLS).
+  \item[ICMP] Internet Control Message Protocol (\texttt{ping}).
+  \item[ISP] Internet service provider.
+  \item[LVM] Logical Volume Manager.
+  \item[NAT] Network address translation.
+  \item[NIST] National Institute of Standards and Technology.
+  \item[PoE+] Power over Ethernet (IEEE 802.3at).
+  \item[RFC1918] Private IPv4 ranges; also a firewall alias.
+  \item[SFP] Small form-factor pluggable module slot.
+  \item[SIEM] Security information and event management.
+  \item[SSD] Solid-state drive.
+  \item[SSH] Secure Shell.
+  \item[TCP/UDP] Transmission Control / User Datagram Protocol.
+  \item[VLAN] Virtual LAN.
+  \item[VM] Virtual machine.
+  \item[VPN] Virtual private network.
+  \item[WAN] Wide area network; the firewall's Internet side.
+\end{description}
+\end{multicols}
+
+\medskip\noindent{\large\bfseries Terms}\par
+
+\begin{multicols}{2}
+\begin{description}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+  \item[Break-glass port:] a switch port left in the default management VLAN
+  for emergency access.
+  \item[Check mode:] an Ansible mode that reports what would change without
+  changing anything.
+  \item[Cyber range / testbed:] an isolated environment for security training
+  and testing.
+  \item[Default deny:] a firewall policy that blocks all traffic not
+  explicitly permitted.
+  \item[Double NAT:] traffic translated twice, by MELCHIOR and the ISP gateway.
+  \item[File integrity monitoring:] detection of files added, changed, or
+  deleted, by comparing checksums.
+  \item[Hypervisor:] software that runs VMs; here, Proxmox VE on BALTHASAR.
+  \item[MITRE ATT\&CK:] a public knowledge base of attacker techniques, to
+  which Wazuh maps alerts.
+  \item[Router-on-a-stick:] one physical link carries all VLANs to a router,
+  which routes between them.
+  \item[Trunk:] a switch link that carries several tagged VLANs.
+  \item[VLAN-aware bridge:] a Proxmox virtual switch that places each VM in a
+  VLAN by its tag.
+  \item[Watchdog timeout:] a driver message that a network adapter stopped
+  transmitting.
+\end{description}
+\end{multicols}
+
+}
