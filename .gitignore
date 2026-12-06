@@ -14,8 +14,12 @@ paper/*.lot
 paper/*.synctex.gz
 paper/*.bcf-SAVE-ERROR
 
-# Generated paper PDF
-paper/paper.pdf
+# The compiled paper/paper.pdf is committed for the final submission (Issue #30).
+
+# Course munger script and its generated bundle (bundle contains student ID and name)
+munger.py
+*_final_bundle.txt
+
 # Secrets and credentials (the repository is public)
 .env
 .env.*
