@@ -153,4 +153,6 @@ The GitHub repository is **public**.
 - Add sources to `paper/bib/references.bib` only after the administrator has
   reviewed them (see `notes/literature/README.md`).
 - Report only reproduced and verified results.
-- Do not commit LaTeX build artifacts.
+- Do not commit intermediate LaTeX build files. The compiled `paper/paper.pdf`
+  is committed for the final submission; rebuild it before committing so it
+  matches the sources.
